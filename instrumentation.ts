@@ -4,4 +4,7 @@ export async function register() {
 
   const { startEmailWorker } = await import("./lib/email-worker");
   startEmailWorker();
+
+  const { startWhiteboardRealtime } = await import("./lib/whiteboard-realtime");
+  startWhiteboardRealtime();
 }

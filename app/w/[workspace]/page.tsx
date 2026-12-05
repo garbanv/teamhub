@@ -331,8 +331,7 @@ export default async function HomePage({
               Building Hub
             </p>
             <p className="mt-1.5 text-[0.6875rem] leading-4 text-muted-foreground">
-              Docs and Chat are coming next. Your projects and tasks will live
-              right beside them.
+              Projects, tasks and docs live side by side in one calm place.
             </p>
           </div>
         </div>

@@ -19,6 +19,7 @@ import {
   Loader2,
   Monitor,
   Moon,
+  PenTool,
   Plus,
   SearchX,
   Settings2,
@@ -66,6 +67,7 @@ const personalPages = [
   { label: "Due Soon", path: "/due-soon", icon: Clock3 },
   { label: "Projects", path: "/projects", icon: FolderKanban },
   { label: "Docs", path: "/docs", icon: BookOpen },
+  { label: "Whiteboards", path: "/whiteboards", icon: PenTool },
 ];
 
 export function CommandMenuProvider({

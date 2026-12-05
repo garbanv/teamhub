@@ -19,7 +19,7 @@ export async function searchWorkspace(
   const pattern = `%${escaped}%`;
   const prefix = `${escaped}%`;
 
-  const [projects, tasks, docs] = await Promise.all([
+  const [projects, tasks, docs, boards] = await Promise.all([
     query<{
       id: string;
       name: string;
@@ -95,6 +95,20 @@ export async function searchWorkspace(
       `,
       [workspaceId, pattern, prefix, userId],
     ),
+    query<{ id: string; title: string; icon: string | null }>(
+      `
+        select id, title, icon
+        from whiteboards
+        where workspace_id = $1
+          and archived_at is null
+          and (title ilike $2 or content_text ilike $2)
+        order by
+          case when title ilike $3 then 0 when title ilike $2 then 1 else 2 end,
+          updated_at desc
+        limit 5
+      `,
+      [workspaceId, pattern, prefix],
+    ),
   ]);
 
   const projectResults: NavSearchResult[] = projects.rows.map((project) => ({
@@ -126,5 +140,14 @@ export async function searchWorkspace(
     subtitle: page.icon ?? undefined,
   }));
 
-  return [...projectResults, ...taskResults, ...docResults];
+  const boardResults: NavSearchResult[] = boards.rows.map((board) => ({
+    id: board.id,
+    type: "page",
+    title: board.title,
+    href: `/w/${workspaceSlug}/whiteboards/${board.id}`,
+    meta: "Whiteboard",
+    subtitle: board.icon ?? undefined,
+  }));
+
+  return [...projectResults, ...taskResults, ...docResults, ...boardResults];
 }

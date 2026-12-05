@@ -40,7 +40,7 @@ postgres://postgres:password@<database-container>:5432/postgres
 | Branch | `main` |
 | Base Directory | `/` |
 | Dockerfile Location | `Dockerfile` |
-| Ports Exposes | `3000` |
+| Ports Exposes | `3000,3001` |
 | Domain | `https://hub.yourdomain.com` |
 
 The Dockerfile builds the Next.js standalone server and runs it as the unprivileged `node` user. It already listens on `0.0.0.0:3000`; do not add `PORT`, `HOST`, or `HOSTNAME` variables.
@@ -157,3 +157,7 @@ The new container runs migrations under a PostgreSQL advisory lock before starti
 - Secrets: **runtime only**, locked
 - App storage: **none**
 - TLS: **Coolify proxy** (not the bundled Caddy profile)
+
+## Whiteboard real-time sync
+
+Whiteboards use a WebSocket server on port `3001` inside the same container. Route `/ws/*` on your domain to port `3001` (Coolify/Traefik: add a second router with path prefix `/ws` pointing at port 3001). Without it, boards still load but show "Offline" and do not sync.

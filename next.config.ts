@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["pg", "nodemailer"],
+  serverExternalPackages: ["pg", "nodemailer", "ws"],
   outputFileTracingIncludes: {
     "/**": ["./node_modules/nodemailer/**/*"],
   },

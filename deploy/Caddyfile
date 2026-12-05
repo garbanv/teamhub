@@ -3,6 +3,10 @@
 {$APP_DOMAIN} {
 	encode zstd gzip
 
+	# Whiteboard real-time sync (WebSocket) runs on its own port.
+	@whiteboard_ws path /ws/*
+	reverse_proxy @whiteboard_ws app:3001
+
 	reverse_proxy app:3000
 
 	header {

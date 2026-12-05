@@ -240,3 +240,16 @@ export const moveDocPageSchema = z.object({
   parentId: z.string().uuid().nullable(),
   index: z.number().int().min(0).max(100000),
 });
+
+export const createWhiteboardSchema = z.object({
+  title: z.string().trim().max(200).optional(),
+});
+
+export const updateWhiteboardSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200).optional(),
+    icon: z.string().max(32).nullable().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "No board changes were provided.",
+  });

@@ -13,7 +13,7 @@ A calm, keyboard-friendly team workspace inspired by [Linear](https://linear.app
 - Email + password authentication with [Better Auth](https://better-auth.com/) and database-backed sessions.
 - Workspaces with `owner`, `admin`, and `member` roles.
 - Email-bound, single-use invite links with 7-day expiry. Invitations can be emailed automatically when SMTP is configured.
-- Persistent sidebar with workspace switcher, Home, My Tasks, personal views, Projects, nested Docs, and a disabled Chat placeholder.
+- Persistent sidebar with workspace switcher, Home, My Tasks, personal views, Projects, nested Docs.
 - Command palette (`⌘K` / `Ctrl+K`) with page jumps, project/task search, workspace switching, and theme actions.
 - Light, dark, and system themes.
 - Workspace settings: rename workspace, view members, invite teammates, manage roles, remove members, and revoke pending invites.
@@ -51,6 +51,15 @@ A calm, keyboard-friendly team workspace inspired by [Linear](https://linear.app
 - Follow/unfollow a task. Creators and assignees follow automatically, and mentioned teammates are added as followers.
 - In-app notifications for assignments, mentions, and changes or comments on followed **urgent** tasks, with unread counts and mark-as-read controls. Task notifications are only created when the task priority is **Urgent**.
 - Optional transactional email for invitations, assignments, mentions, and comments, delivered through Nodemailer and a durable outbox worker.
+
+### Whiteboards
+
+- **Whiteboards** in the sidebar opens a board list; each board is an infinite canvas built on [React Flow](https://reactflow.dev/).
+- Add sticky notes, text, shapes (rectangle, ellipse, diamond), editable tables, link cards, uploaded images and frames. Drag from a node's edge handle to connect nodes; double-click a connector to label it.
+- Real-time collaboration with [Yjs](https://yjs.dev/): edits merge live, with presence avatars and cursors. Undo/redo (`⌘Z` / `⇧⌘Z`) only affects your own changes. Export the board as PNG.
+- Boards are stored as a Yjs snapshot in `whiteboards.ydoc`; text on the board is indexed for search. Images reuse the Docs upload route (workspace members only).
+- Deleting a board follows the same admin setting as Docs pages.
+- **Realtime server:** started from `instrumentation.ts` in the same process, listening on `REALTIME_PORT` (default `3001`). The browser connects to `ws://localhost:3001` in development and to `wss://<your-host>/ws/...` in production, so your reverse proxy must route `/ws/*` to port `3001` (the bundled Caddy config does). Set `NEXT_PUBLIC_REALTIME_URL` to override. Connections are authenticated with the session cookie and must come from `BETTER_AUTH_URL` or `BETTER_AUTH_TRUSTED_ORIGINS`.
 
 ### Docs — phase 1
 

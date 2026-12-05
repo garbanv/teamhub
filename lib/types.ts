@@ -251,3 +251,11 @@ export type DocPageDetail = DocPageListItem & {
   lastEditedByImage: string | null;
   createdAt: string;
 };
+
+export type WhiteboardListItem = {
+  id: string;
+  title: string;
+  icon: string | null;
+  updatedAt: string;
+  lastEditedByName: string | null;
+};

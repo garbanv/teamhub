@@ -11,7 +11,7 @@ import {
   FolderKanban,
   Hash,
   Home,
-  MessageCircle,
+  PenTool,
   Plus,
   Search,
   UserPlus,
@@ -155,6 +155,13 @@ export function SidebarContent({
             active={isActive("/my-tasks")}
             onNavigate={onNavigate}
           />
+          <NavItem
+            href={`${base}/whiteboards`}
+            label="Whiteboards"
+            icon={PenTool}
+            active={isActive("/whiteboards")}
+            onNavigate={onNavigate}
+          />
         </div>
 
         <div className="mt-5">
@@ -257,13 +264,6 @@ export function SidebarContent({
           />
         </div>
 
-        <div className="mt-5">
-          <SectionLabel>More</SectionLabel>
-          <div className="space-y-0.5">
-            <PlaceholderItem icon={MessageCircle} label="Chat" />
-          </div>
-        </div>
-
         {canManage && (
           <div className="mt-5">
             <InviteMemberDialog
@@ -298,27 +298,6 @@ export function SidebarContent({
           <span className="text-[0.5625rem] text-muted-foreground/30">v0.1</span>
         </div>
       </div>
-    </div>
-  );
-}
-
-function PlaceholderItem({
-  icon: Icon,
-  label,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-}) {
-  return (
-    <div
-      className="flex h-8 cursor-not-allowed items-center gap-2.5 rounded-md px-2 text-[0.7812rem] font-medium text-sidebar-foreground/40"
-      title={`${label} is coming in a later step`}
-    >
-      <Icon className="size-3.5 shrink-0" />
-      <span className="flex-1">{label}</span>
-      <span className="rounded border border-border/60 bg-muted/30 px-1 py-0.5 text-[0.5rem] font-medium tracking-wide text-muted-foreground/50 uppercase">
-        Soon
-      </span>
     </div>
   );
 }
