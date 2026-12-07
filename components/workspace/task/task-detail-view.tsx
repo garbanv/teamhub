@@ -716,7 +716,9 @@ export function TaskDetailView({
                         className="size-2 shrink-0 rounded-[2px]"
                         style={{ backgroundColor: task.projectColor }}
                       />
-                      <SelectValue />
+                      <span className="min-w-0 truncate">
+                        <SelectValue />
+                      </span>
                     </span>
                   </SelectTrigger>
                   <SelectContent>
@@ -962,7 +964,7 @@ function PropertyRow({
   return (
     <div className="flex items-center gap-1.5">
       <Icon className="size-3 shrink-0 text-muted-foreground/45" />
-      <div className="grid min-w-0 flex-1 grid-cols-[4.875rem_1fr] items-center gap-1">
+      <div className="grid min-w-0 flex-1 grid-cols-[4.875rem_minmax(0,1fr)] items-center gap-1">
         <span className="text-[0.625rem] text-muted-foreground">{label}</span>
         {children}
       </div>

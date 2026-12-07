@@ -153,8 +153,8 @@ export default async function HomePage({
         ))}
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[1.55fr_1fr]">
-        <div className="space-y-5">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-5">
           <Card className="overflow-hidden">
             <CardHeader
               title="Get your workspace moving"
@@ -256,7 +256,7 @@ export default async function HomePage({
           </Card>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <Card>
             <CardHeader
               title="Team"
