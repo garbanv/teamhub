@@ -355,6 +355,81 @@ function Canvas({ board, workspaceId, workspaceSlug, currentUser, canDelete }: P
     }
   }
 
+  // Paste from anywhere (FigJam, docs, screenshots): images become image
+  // nodes, a lone URL becomes a link, other text becomes sticky notes laid
+  // out in a grid around the viewport centre. Pastes into a focused field
+  // are left alone so node text stays editable.
+  const pasteRef = React.useRef<(event: ClipboardEvent) => void>(() => {});
+  pasteRef.current = (event: ClipboardEvent) => {
+    const target = event.target as HTMLElement | null;
+    if (target && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+    const data = event.clipboardData;
+    if (!data) return;
+
+    const images = Array.from(data.files).filter((f) => f.type.startsWith("image/"));
+    if (images.length > 0) {
+      event.preventDefault();
+      images.forEach((file) => void uploadImage(file));
+      return;
+    }
+
+    const text = data.getData("text/plain").replace(/\r\n?/g, "\n").trim();
+    if (!text) {
+      if (data.types.includes("text/html")) {
+        toast.error("Nothing to paste as text. Copy plain text or an image instead.");
+      }
+      return;
+    }
+    event.preventDefault();
+
+    if (/^https?:\/\/\S+$/.test(text)) {
+      add({ type: "link", data: { title: "", url: text } }, { width: 288 });
+      return;
+    }
+
+    // Blank lines separate notes; without any, each line is its own note.
+    const chunks = (/\n\s*\n/.test(text) ? text.split(/\n\s*\n/) : text.split("\n"))
+      .map((c) => c.trim())
+      .filter(Boolean)
+      .slice(0, 50);
+    const size = 160;
+    const gap = 20;
+    const cols = Math.min(chunks.length, Math.ceil(Math.sqrt(chunks.length)));
+    const rows = Math.ceil(chunks.length / cols);
+    const rect = wrapperRef.current?.getBoundingClientRect();
+    const mid = rect
+      ? flow.screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })
+      : { x: 0, y: 0 };
+    const originX = mid.x - (cols * size + (cols - 1) * gap) / 2;
+    const originY = mid.y - (rows * size + (rows - 1) * gap) / 2;
+    const ids: string[] = [];
+    transact((n) => {
+      chunks.forEach((chunk, i) => {
+        const id = crypto.randomUUID();
+        ids.push(id);
+        n.set(id, {
+          id,
+          type: "sticky",
+          position: {
+            x: originX + (i % cols) * (size + gap),
+            y: originY + Math.floor(i / cols) * (size + gap),
+          },
+          width: size,
+          height: size,
+          data: { text: chunk, color: STICKY_COLORS[i % STICKY_COLORS.length] },
+        });
+      });
+    });
+    selectedRef.current.nodes = new Set(ids);
+    if (chunks.length > 1) toast.success(`Pasted ${chunks.length} sticky notes.`);
+  };
+
+  React.useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => pasteRef.current(event);
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, []);
+
   async function exportPng() {
     const all = flow.getNodes();
     if (all.length === 0) return toast.error("The board is empty.");
