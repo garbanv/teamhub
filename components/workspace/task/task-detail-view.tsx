@@ -55,11 +55,11 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
-  SelectLabel,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { priorityMeta, statusCategoryMeta } from "@/lib/colors";
+import { priorityMeta } from "@/lib/colors";
 import { statusCategoryOrder } from "@/lib/project-constants";
 import type {
   NavSearchResult,
@@ -672,11 +672,9 @@ export function TaskDetailView({
                     </span>
                   </SelectTrigger>
                   <SelectContent>
-                    {statusGroups.map((group) => (
+                    {statusGroups.map((group, index) => (
                       <SelectGroup key={group.category}>
-                        <SelectLabel>
-                          {statusCategoryMeta[group.category].label}
-                        </SelectLabel>
+                        {index > 0 && <SelectSeparator />}
                         {group.statuses.map((status) => (
                           <SelectItem key={status.id} value={status.id}>
                             {status.name}
