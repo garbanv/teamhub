@@ -2,6 +2,7 @@ import type { PoolClient } from "pg";
 
 import { logTaskActivity } from "./activity";
 import { query, withTransaction } from "./db";
+import { getTaskPushContext, queuePush } from "./push";
 import { emptyRichText, richTextToPlainText } from "./rich-text";
 import type { TaskFilterState, TaskSortOption } from "./task-view";
 import { AppError } from "./errors";
@@ -577,6 +578,22 @@ export async function createTask(input: {
 
   const task = await getTaskById(input.workspaceId, taskId);
   if (!task) throw new AppError("Task could not be created.", 500);
+
+  const pushRecipients = task.assignees
+    .map((assignee) => assignee.id)
+    .filter((id) => id !== input.actorId);
+  if (pushRecipients.length > 0) {
+    const context = await getTaskPushContext(task.id);
+    if (context) {
+      queuePush(pushRecipients, "assigned", {
+        title: `New task assigned: ${context.identifier}`,
+        body: context.title,
+        url: `/w/${context.workspaceSlug}/tasks/${task.id}`,
+        tag: `task-${task.id}`,
+      });
+    }
+  }
+
   return task;
 }
 

@@ -4,6 +4,9 @@
 const VERSION = "hub-v1";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
+// Registered as /sw.js?dev=1 in development, only so push can be tested:
+// then it stays out of the way of page and asset requests.
+const DEV = new URL(self.location.href).searchParams.has("dev");
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -30,6 +33,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  if (DEV) return;
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
@@ -65,4 +69,51 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+// Push notifications -----------------------------------------------------------
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Hub", {
+      body: data.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: data.tag,
+      data: { url: data.url || "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(
+    (event.notification.data && event.notification.data.url) || "/",
+    self.location.origin,
+  );
+  if (target.origin !== self.location.origin) return;
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((windows) => {
+        const existing = windows.find(
+          (w) => new URL(w.url).origin === self.location.origin,
+        );
+        if (existing) {
+          // navigate() only works on windows this worker controls.
+          return existing
+            .navigate(target.href)
+            .then((w) => (w || existing).focus())
+            .catch(() => self.clients.openWindow(target.href));
+        }
+        return self.clients.openWindow(target.href);
+      }),
+  );
 });

@@ -5,6 +5,7 @@ import {
   DefaultViewSetting,
   TextSizeSetting,
 } from "@/components/workspace/settings/preferences-form";
+import { PushNotificationsSetting } from "@/components/workspace/settings/push-notifications-setting";
 import {
   Card,
   CardHeader,
@@ -12,6 +13,7 @@ import {
   PageShell,
 } from "@/components/workspace/page";
 import { getUserPreferences } from "@/lib/preferences";
+import { getVapidPublicKey } from "@/lib/push";
 import { requireWorkspacePage } from "@/lib/workspace-page";
 
 export const metadata: Metadata = { title: "My preferences" };
@@ -45,6 +47,20 @@ export default async function PreferencesPage({
             description="How a project opens when you visit it. You can still switch views any time."
           />
           <DefaultViewSetting initialValue={preferences.defaultProjectView} />
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Push notifications"
+            description="Get a notification on your phone or computer, even when Hub isn't open. Turn it on for each device you use."
+          />
+          <PushNotificationsSetting
+            vapidPublicKey={getVapidPublicKey()}
+            initialValue={{
+              pushOnAssigned: preferences.pushOnAssigned,
+              pushOnComment: preferences.pushOnComment,
+            }}
+          />
         </Card>
 
         <Card>

@@ -7,9 +7,15 @@ import { projectTaskViews } from "@/lib/task-view";
 
 export const runtime = "nodejs";
 
-const updatePreferencesSchema = z.object({
-  defaultProjectView: z.enum(projectTaskViews),
-});
+const updatePreferencesSchema = z
+  .object({
+    defaultProjectView: z.enum(projectTaskViews).optional(),
+    pushOnAssigned: z.boolean().optional(),
+    pushOnComment: z.boolean().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "Nothing to update.",
+  });
 
 export async function GET() {
   try {

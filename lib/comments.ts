@@ -1,5 +1,6 @@
 import { logTaskActivity } from "./activity";
 import { query, withTransaction } from "./db";
+import { getTaskPushContext, queuePush } from "./push";
 import { AppError } from "./errors";
 import {
   addTaskFollower,
@@ -202,5 +203,21 @@ export async function createTaskComment(input: {
     [commentId],
   );
   if (!rows[0]) throw new AppError("Comment could not be created.", 500);
-  return mapComment(rows[0]);
+  const comment = mapComment(rows[0]);
+
+  const context = await getTaskPushContext(input.taskId);
+  if (context) {
+    queuePush(
+      context.assigneeIds.filter((id) => id !== input.actorId),
+      "comment",
+      {
+        title: `${comment.authorName} commented on ${context.identifier}`,
+        body: `${context.title} · ${comment.bodyText.replace(/\s+/g, " ").slice(0, 140)}`,
+        url: `/w/${context.workspaceSlug}/tasks/${input.taskId}`,
+        tag: `comment-${comment.id}`,
+      },
+    );
+  }
+
+  return comment;
 }

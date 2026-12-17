@@ -201,6 +201,21 @@ SMTP_FROM="Your Name <you@gmail.com>"
 - Emails contain task/workspace deep links built from `BETTER_AUTH_URL`. Set it to the public URL.
 - A failed notification email never rolls back the underlying task, comment, or notification.
 
+## Push notifications
+
+Web push is optional and enabled by setting a VAPID key pair:
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Put the keys in `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, and a `mailto:` or `https:` contact in `VAPID_SUBJECT`. They are read at runtime, so no rebuild is needed.
+
+- Everyone opts in on **My preferences → Push notifications**: one switch per event, and **Enable on this device** for each browser or phone.
+- Events: a task is created with you as an assignee (any priority), and a new comment on a task you're assigned to. Your own actions never notify you.
+- Push is sent after the change is saved; a failed push never affects the task or comment. Subscriptions the browser has dropped are removed automatically.
+- On iPhone and iPad, push works only after adding Hub to the Home Screen (iOS 16.4+). Push needs HTTPS in production; `localhost` works in development.
+
 ## Production deployment
 
 > **Using Coolify?** Follow the dedicated [COOLIFY.md](COOLIFY.md) guide. It uses the Dockerfile as a Coolify application plus a separate Coolify PostgreSQL resource; Coolify handles HTTPS, so the bundled Compose/Caddy stack is not used.
@@ -394,6 +409,9 @@ After `db:reset`, run `pnpm db:migrate && pnpm db:seed`. Production deploys do n
 | `SMTP_FROM` | With SMTP | Verified sender, e.g. `Hub <notifications@example.com>` |
 | `SMTP_REPLY_TO` | No | Optional Reply-To address |
 | `EMAIL_NOTIFICATION_TYPES` | No | Comma-separated notification types to email (default `assigned,mentioned,comment`) |
+| `VAPID_PUBLIC_KEY` | No | Web push public key; enables push notifications with `VAPID_PRIVATE_KEY` |
+| `VAPID_PRIVATE_KEY` | With push | Web push private key |
+| `VAPID_SUBJECT` | With push | Contact for push services, e.g. `mailto:admin@example.com` |
 
 The production Compose stack also reads `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD`, `APP_DOMAIN`, and `APP_PORT` from `.env`.
 

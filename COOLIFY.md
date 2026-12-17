@@ -78,6 +78,8 @@ Add these under **Environment Variables**. Set **Build time** to **Not available
 | `SMTP_FROM` | Verified sender, e.g. `Hub <notifications@yourdomain.com>` | For email |
 | `SMTP_REPLY_TO` | Optional Reply-To address | No |
 | `EMAIL_NOTIFICATION_TYPES` | Default `assigned,mentioned,comment` | No |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push key pair from `npx web-push generate-vapid-keys` (runtime-only) | For push |
+| `VAPID_SUBJECT` | Push contact, e.g. `mailto:admin@yourdomain.com` | For push |
 | `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Store new uploads in S3-compatible object storage (see section 5) | For S3 |
 | `S3_ENDPOINT` | Provider endpoint, e.g. `https://fra1.digitaloceanspaces.com` (empty for AWS S3) | For non-AWS |
 | `S3_REGION` | Region, e.g. `fra1` or `us-east-1` | For S3 |
