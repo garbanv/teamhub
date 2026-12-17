@@ -64,7 +64,7 @@ export function ProjectWorkloadCard({
                 <li key={project.id}>
                   <Link
                     href={`${base}/${project.key}`}
-                    className="group -mx-2 grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_2rem] items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-muted/35"
+                    className="group -mx-2 grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_2rem] sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_2rem] items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-muted/35"
                     title={`${project.name}: ${breakdown}`}
                   >
                     <span className="flex min-w-0 items-center gap-1.5">
