@@ -3,32 +3,35 @@ import type { PoolClient } from "pg";
 import { buildNotificationEmail } from "./email-templates";
 import { isEmailConfigured } from "./email";
 
-function notificationEmailTypes() {
-  return new Set(
-    (process.env.EMAIL_NOTIFICATION_TYPES ?? "assigned,mentioned,comment")
-      .split(",")
-      .map((type) => type.trim())
-      .filter(Boolean),
-  );
-}
+export type EmailEvent = "assigned" | "comment";
 
-export async function enqueueNotificationEmail(
+/**
+ * Queue notification emails for the people who switched this event on in
+ * My preferences. Runs inside the caller's transaction, so the email is sent
+ * only if the task or comment is saved.
+ */
+export async function enqueuePreferenceEmails(
   client: PoolClient,
   input: {
-    notificationId: string;
     workspaceId: string;
-    userId: string;
-    type: string;
+    userIds: string[];
+    event: EmailEvent;
     title: string;
     body?: string | null;
-    taskId?: string | null;
+    taskId: string;
   },
 ) {
-  if (!isEmailConfigured()) return;
-  if (!notificationEmailTypes().has(input.type)) return;
+  if (!isEmailConfigured() || input.userIds.length === 0) return;
 
+  const column =
+    input.event === "assigned" ? "email_on_assigned" : "email_on_comment";
+
+  // A savepoint keeps a failed email lookup from aborting the transaction:
+  // email must never make the underlying task/comment change fail.
+  await client.query("savepoint enqueue_email");
   try {
     const { rows } = await client.query<{
+      userId: string;
       email: string;
       recipientName: string;
       workspaceName: string;
@@ -36,49 +39,49 @@ export async function enqueueNotificationEmail(
     }>(
       `
         select
+          u.id as "userId",
           u.email,
           u.name as "recipientName",
           w.name as "workspaceName",
           w.slug as "workspaceSlug"
         from "user" u
+        join user_preferences up on up.user_id = u.id
         join workspaces w on w.id = $2
-        where u.id = $1
-        limit 1
+        where u.id = any($1::text[]) and up.${column}
       `,
-      [input.userId, input.workspaceId],
+      [input.userIds, input.workspaceId],
     );
-    const recipient = rows[0];
-    if (!recipient) return;
 
-    const email = buildNotificationEmail({
-      title: input.title,
-      body: input.body,
-      recipientName: recipient.recipientName,
-      workspaceName: recipient.workspaceName,
-      workspaceSlug: recipient.workspaceSlug,
-      notificationType: input.type,
-      taskId: input.taskId,
-    });
+    for (const recipient of rows) {
+      const email = buildNotificationEmail({
+        title: input.title,
+        body: input.body,
+        recipientName: recipient.recipientName,
+        workspaceName: recipient.workspaceName,
+        workspaceSlug: recipient.workspaceSlug,
+        notificationType: input.event,
+        taskId: input.taskId,
+      });
 
-    await client.query(
-      `
-        insert into email_outbox
-          (notification_id, workspace_id, user_id, to_email, subject, text_body, html_body)
-        values ($1, $2, $3, $4, $5, $6, $7)
-        on conflict (notification_id) do nothing
-      `,
-      [
-        input.notificationId,
-        input.workspaceId,
-        input.userId,
-        recipient.email,
-        email.subject,
-        email.text,
-        email.html,
-      ],
-    );
+      await client.query(
+        `
+          insert into email_outbox
+            (workspace_id, user_id, to_email, subject, text_body, html_body)
+          values ($1, $2, $3, $4, $5, $6)
+        `,
+        [
+          input.workspaceId,
+          recipient.userId,
+          recipient.email,
+          email.subject,
+          email.text,
+          email.html,
+        ],
+      );
+    }
+    await client.query("release savepoint enqueue_email");
   } catch (error) {
-    // Email must never make the underlying task/comment mutation fail.
+    await client.query("rollback to savepoint enqueue_email");
     console.error(
       "[email] could not queue notification email:",
       error instanceof Error ? error.message : error,

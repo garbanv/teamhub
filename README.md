@@ -49,7 +49,8 @@ A calm, keyboard-friendly team workspace inspired by [Linear](https://linear.app
 - Comments with an `@` mention picker, highlighted mentions, and mention notifications.
 - Per-task activity feed covering creation, title, description, status, assignee, priority, due date, labels, related links, and comments.
 - Follow/unfollow a task. Creators and assignees follow automatically, and mentioned teammates are added as followers.
-- In-app notifications for assignments, mentions, and changes or comments on followed **urgent** tasks, with unread counts and mark-as-read controls. Task notifications are only created when the task priority is **Urgent**.
+- In-app notifications for assignments, mentions, and changes or comments on followed **urgent** tasks, with unread counts and mark-as-read controls. Bell notifications are only created when the task priority is **Urgent**.
+- Opt-in email and push notifications, chosen per person in **My preferences**: a task is created and assigned to you, or someone comments on a task you're assigned to. Any priority; off by default.
 - Optional transactional email for invitations, assignments, mentions, and comments, delivered through Nodemailer and a durable outbox worker.
 
 ### Whiteboards
@@ -171,10 +172,9 @@ SMTP_HOST=127.0.0.1
 SMTP_PORT=1025
 SMTP_SECURE=false
 SMTP_FROM="Hub <hub@local.test>"
-EMAIL_NOTIFICATION_TYPES=assigned,mentioned,comment
 ```
 
-Restart `pnpm dev`, then open [http://localhost:8025](http://localhost:8025) to inspect delivered messages. Invitations are sent immediately; task notifications are queued and delivered by the in-process worker within about 15 seconds.
+Restart `pnpm dev`, turn on an email switch in **My preferences**, then open [http://localhost:8025](http://localhost:8025) to inspect delivered messages. Invitations are sent immediately; task notification emails are queued and delivered by the in-process worker within about 15 seconds.
 
 ## Email delivery
 
@@ -194,9 +194,9 @@ SMTP_FROM="Your Name <you@gmail.com>"
 `SMTP_USER` and `SMTP_PASS` are also accepted as aliases. The sender in `SMTP_FROM` must be the Gmail address or a verified Gmail “Send mail as” alias. A Gmail `535` response means the username/password pair was rejected — regenerate the App Password and make sure 2-Step Verification is enabled.
 
 - **Invitations** send immediately. If SMTP is unavailable, the invite still exists and the dialog keeps the copyable link.
-- **Urgent task notifications** create the in-app notification and queue its email in the same PostgreSQL transaction. Non-urgent tasks do not create task notifications or notification emails. A worker inside the app delivers pending messages every 15 seconds, retries transient failures up to five times, and recovers stale claims after a crash.
-- Task notifications are created only for tasks with **Urgent** priority, for both the bell and email.
-- Default email notification types are `assigned`, `mentioned`, and `comment`. Set `EMAIL_NOTIFICATION_TYPES=assigned,mentioned,comment,task_updated` to also email every followed urgent-task update, or leave it empty to disable notification email while keeping invitation email enabled.
+- **Task notification emails are opt-in.** Each person chooses in **My preferences → Email notifications**: a task is created and assigned to them, and/or someone comments on a task they're assigned to. They apply to any priority, are off by default, and never fire for your own actions.
+- Emails are queued in the same PostgreSQL transaction as the task or comment. A worker inside the app delivers pending messages every 15 seconds, retries transient failures up to five times, and recovers stale claims after a crash.
+- The in-app bell is separate and still only covers **Urgent** tasks.
 - The worker is part of the app process, so no separate worker container or cron job is required. Multiple app replicas are safe: `FOR UPDATE SKIP LOCKED` prevents duplicate claims.
 - Emails contain task/workspace deep links built from `BETTER_AUTH_URL`. Set it to the public URL.
 - A failed notification email never rolls back the underlying task, comment, or notification.
@@ -212,7 +212,7 @@ npx web-push generate-vapid-keys
 Put the keys in `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, and a `mailto:` or `https:` contact in `VAPID_SUBJECT`. They are read at runtime, so no rebuild is needed.
 
 - Everyone opts in on **My preferences → Push notifications**: one switch per event, and **Enable on this device** for each browser or phone.
-- Events: a task is created with you as an assignee (any priority), and a new comment on a task you're assigned to. Your own actions never notify you.
+- Events (the same as email): a task is created with you as an assignee (any priority), and a new comment on a task you're assigned to. Your own actions never notify you.
 - Push is sent after the change is saved; a failed push never affects the task or comment. Subscriptions the browser has dropped are removed automatically.
 - On iPhone and iPad, push works only after adding Hub to the Home Screen (iOS 16.4+). Push needs HTTPS in production; `localhost` works in development.
 
@@ -408,7 +408,6 @@ After `db:reset`, run `pnpm db:migrate && pnpm db:seed`. Production deploys do n
 | `SMTP_USER` / `SMTP_USERNAME`, `SMTP_PASSWORD` | No | SMTP authentication credentials (`SMTP_USERNAME` is the Gmail-friendly alias) |
 | `SMTP_FROM` | With SMTP | Verified sender, e.g. `Hub <notifications@example.com>` |
 | `SMTP_REPLY_TO` | No | Optional Reply-To address |
-| `EMAIL_NOTIFICATION_TYPES` | No | Comma-separated notification types to email (default `assigned,mentioned,comment`) |
 | `VAPID_PUBLIC_KEY` | No | Web push public key; enables push notifications with `VAPID_PRIVATE_KEY` |
 | `VAPID_PRIVATE_KEY` | With push | Web push private key |
 | `VAPID_SUBJECT` | With push | Contact for push services, e.g. `mailto:admin@example.com` |
@@ -551,7 +550,7 @@ Invites are bound to an email address and stored as SHA-256 hashes — the raw t
 
 Docs pages store their Tiptap JSON and a plain-text representation for future search. Page files are stored in PostgreSQL and served only to workspace members through an authenticated route.
 
-Notification emails are queued inside the same transaction as the in-app notification, then claimed with `FOR UPDATE SKIP LOCKED` by the app's background worker. Invitation emails are sent immediately and are not stored in the outbox.
+Notification emails are queued inside the same transaction as the task or comment that triggers them, then claimed with `FOR UPDATE SKIP LOCKED` by the app's background worker. Invitation emails are sent immediately and are not stored in the outbox.
 
 The migration runner tracks applied files in `_hub_migrations`.
 

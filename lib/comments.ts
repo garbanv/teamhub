@@ -1,5 +1,6 @@
 import { logTaskActivity } from "./activity";
 import { query, withTransaction } from "./db";
+import { enqueuePreferenceEmails } from "./email-outbox";
 import { getTaskPushContext, queuePush } from "./push";
 import { AppError } from "./errors";
 import {
@@ -193,6 +194,21 @@ export async function createTaskComment(input: {
       title: `${actorName} commented on ${taskRow.identifier}`,
       body: `${taskRow.title} · ${excerpt}`,
       excludeUserIds: mentionIds,
+    });
+
+    const assignees = await client.query<{ userId: string }>(
+      "select user_id as \"userId\" from task_assignees where task_id = $1",
+      [input.taskId],
+    );
+    await enqueuePreferenceEmails(client, {
+      workspaceId: input.workspaceId,
+      userIds: assignees.rows
+        .map((row) => row.userId)
+        .filter((userId) => userId !== input.actorId),
+      event: "comment",
+      title: `${actorName} commented on ${taskRow.identifier}`,
+      body: `${taskRow.title} · ${excerpt}`,
+      taskId: input.taskId,
     });
 
     return id;

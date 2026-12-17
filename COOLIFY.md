@@ -77,7 +77,6 @@ Add these under **Environment Variables**. Set **Build time** to **Not available
 | `SMTP_USERNAME` (or `SMTP_USER`), `SMTP_PASSWORD` | SMTP credentials | For email |
 | `SMTP_FROM` | Verified sender, e.g. `Hub <notifications@yourdomain.com>` | For email |
 | `SMTP_REPLY_TO` | Optional Reply-To address | No |
-| `EMAIL_NOTIFICATION_TYPES` | Default `assigned,mentioned,comment` | No |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push key pair from `npx web-push generate-vapid-keys` (runtime-only) | For push |
 | `VAPID_SUBJECT` | Push contact, e.g. `mailto:admin@yourdomain.com` | For push |
 | `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Store new uploads in S3-compatible object storage (see section 5) | For S3 |
@@ -94,8 +93,8 @@ Notes:
 - Do not set `DATABASE_SSL` for the private internal connection.
 - If you access the app through both the apex and `www` domains, add both to `BETTER_AUTH_TRUSTED_ORIGINS`. The origin must match or Better Auth rejects the login/signup request with `Invalid origin`.
 - The container refuses to boot with the placeholder values from `.env.production.example` or a secret shorter than 32 characters.
-- Task notifications — in-app and email — are created only for tasks whose priority is **Urgent**. Invitation emails are unaffected.
-- Urgent-task notification emails are queued in PostgreSQL and delivered by a worker inside the app process within about 15 seconds. No separate worker or cron job is needed; leave the app running normally.
+- In-app (bell) notifications are created only for tasks whose priority is **Urgent**. Email and push are opt-in per person in **My preferences**, for any priority. Invitation emails are unaffected.
+- Notification emails are queued in PostgreSQL and delivered by a worker inside the app process within about 15 seconds. No separate worker or cron job is needed; leave the app running normally.
 - Invitations send email immediately when SMTP is configured. If SMTP is down or not configured, the invite dialog still shows a copyable link.
 
 ## 4. Deploy

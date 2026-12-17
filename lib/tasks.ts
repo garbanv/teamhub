@@ -2,6 +2,7 @@ import type { PoolClient } from "pg";
 
 import { logTaskActivity } from "./activity";
 import { query, withTransaction } from "./db";
+import { enqueuePreferenceEmails } from "./email-outbox";
 import { getTaskPushContext, queuePush } from "./push";
 import { emptyRichText, richTextToPlainText } from "./rich-text";
 import type { TaskFilterState, TaskSortOption } from "./task-view";
@@ -564,6 +565,19 @@ export async function createTask(input: {
           body: input.title,
         });
       }
+    }
+
+    const emailRecipients = assigneeIds.filter((userId) => userId !== input.actorId);
+    if (emailRecipients.length > 0) {
+      const actorName = await getActorName(client, input.actorId);
+      await enqueuePreferenceEmails(client, {
+        workspaceId: input.workspaceId,
+        userIds: emailRecipients,
+        event: "assigned",
+        title: `${actorName} assigned you ${projectRow.key}-${number}`,
+        body: input.title,
+        taskId: id,
+      });
     }
 
     await logTaskActivity(client, {

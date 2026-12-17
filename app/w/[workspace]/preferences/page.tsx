@@ -5,7 +5,10 @@ import {
   DefaultViewSetting,
   TextSizeSetting,
 } from "@/components/workspace/settings/preferences-form";
-import { PushNotificationsSetting } from "@/components/workspace/settings/push-notifications-setting";
+import {
+  EmailNotificationsSetting,
+  PushNotificationsSetting,
+} from "@/components/workspace/settings/notification-settings";
 import {
   Card,
   CardHeader,
@@ -13,6 +16,7 @@ import {
   PageShell,
 } from "@/components/workspace/page";
 import { getUserPreferences } from "@/lib/preferences";
+import { isEmailConfigured } from "@/lib/email";
 import { getVapidPublicKey } from "@/lib/push";
 import { requireWorkspacePage } from "@/lib/workspace-page";
 
@@ -47,6 +51,20 @@ export default async function PreferencesPage({
             description="How a project opens when you visit it. You can still switch views any time."
           />
           <DefaultViewSetting initialValue={preferences.defaultProjectView} />
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Email notifications"
+            description="Get an email for these events, for tasks of any priority. Sent to the address you sign in with."
+          />
+          <EmailNotificationsSetting
+            emailConfigured={isEmailConfigured()}
+            initialValue={{
+              emailOnAssigned: preferences.emailOnAssigned,
+              emailOnComment: preferences.emailOnComment,
+            }}
+          />
         </Card>
 
         <Card>

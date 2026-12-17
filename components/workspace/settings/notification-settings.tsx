@@ -44,7 +44,7 @@ async function currentSubscription() {
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
-async function savePreferences(patch: Partial<Toggles>) {
+async function savePreferences(patch: Record<string, boolean>) {
   const response = await fetch("/api/me/preferences", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -282,5 +282,55 @@ function SwitchRow({
         />
       </button>
     </label>
+  );
+}
+
+type EmailToggles = { emailOnAssigned: boolean; emailOnComment: boolean };
+
+export function EmailNotificationsSetting({
+  emailConfigured,
+  initialValue,
+}: {
+  emailConfigured: boolean;
+  initialValue: EmailToggles;
+}) {
+  const [toggles, setToggles] = React.useState(initialValue);
+
+  async function toggle(key: keyof EmailToggles) {
+    const previous = toggles;
+    const next = { ...toggles, [key]: !toggles[key] };
+    setToggles(next);
+    try {
+      await savePreferences({ [key]: next[key] });
+    } catch (error) {
+      setToggles(previous);
+      toast.error(error instanceof Error ? error.message : "Could not save.");
+    }
+  }
+
+  if (!emailConfigured) {
+    return (
+      <p className="p-4 text-[0.75rem] text-muted-foreground sm:p-5">
+        Email isn&apos;t set up on this Hub server yet. An admin needs to add
+        SMTP settings to the server configuration.
+      </p>
+    );
+  }
+
+  return (
+    <div className="divide-y divide-border/60">
+      <SwitchRow
+        label="A task is created and assigned to me"
+        description="When someone else creates a task with you as an assignee."
+        checked={toggles.emailOnAssigned}
+        onChange={() => toggle("emailOnAssigned")}
+      />
+      <SwitchRow
+        label="Someone comments on my task"
+        description="New comments on tasks you're assigned to, except your own."
+        checked={toggles.emailOnComment}
+        onChange={() => toggle("emailOnComment")}
+      />
+    </div>
   );
 }

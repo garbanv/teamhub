@@ -1,7 +1,6 @@
 import type { PoolClient } from "pg";
 
 import { query } from "./db";
-import { enqueueNotificationEmail } from "./email-outbox";
 import type { NotificationSummary } from "./types";
 
 type NotificationRow = {
@@ -121,8 +120,8 @@ export async function createNotification(
 ) {
   if (input.userId === input.actorId) return null;
 
-  // Notifications are intentionally limited to urgent work. This applies to
-  // both the in-app bell and the notification email outbox.
+  // The in-app bell is intentionally limited to urgent work. Email and push
+  // are opt-in per person and sent separately (see email-outbox and push).
   if (input.taskId) {
     const priority = await client.query<{ priority: string }>(
       "select priority from tasks where id = $1 limit 1",
@@ -149,18 +148,7 @@ export async function createNotification(
     ],
   );
 
-  const notificationId = result.rows[0]!.id;
-  await enqueueNotificationEmail(client, {
-    notificationId,
-    workspaceId: input.workspaceId,
-    userId: input.userId,
-    type: input.type,
-    title: input.title,
-    body: input.body,
-    taskId: input.taskId,
-  });
-
-  return notificationId;
+  return result.rows[0]!.id;
 }
 
 export async function getTaskFollowerIds(

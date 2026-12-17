@@ -127,7 +127,7 @@ ${input.body ?? ""}
 Open Hub:
 ${destination}
 
-You are receiving this because of your Hub notification settings for ${input.workspaceName}.`,
+You are receiving this because of your email settings in Hub (${input.workspaceName}). Change them any time under My preferences.`,
     html: layout({
       preview: input.title,
       heading: input.title,
@@ -135,7 +135,7 @@ You are receiving this because of your Hub notification settings for ${input.wor
       body: input.body ? escapeHtml(input.body) : undefined,
       ctaLabel: "Open in Hub",
       ctaUrl: destination,
-      footnote: `You are receiving this because of your Hub notification settings for ${escapeHtml(input.workspaceName)}.`,
+      footnote: `You are receiving this because of your email settings in Hub (${escapeHtml(input.workspaceName)}). Change them any time under My preferences.`,
     }),
   };
 }
