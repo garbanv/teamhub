@@ -532,3 +532,38 @@ export function groupedStatuses(statuses: ProjectStatusItem[]) {
     statuses: statuses.filter((status) => status.category === category),
   }));
 }
+
+export type ProjectWorkload = {
+  id: string;
+  name: string;
+  key: string;
+  color: string;
+  backlog: number;
+  todo: number;
+  inProgress: number;
+};
+
+export async function getProjectWorkload(
+  workspaceId: string,
+): Promise<ProjectWorkload[]> {
+  const { rows } = await query<ProjectWorkload>(
+    `
+      select
+        p.id,
+        p.name,
+        p.key,
+        p.color,
+        count(t.id) filter (where s.category = 'backlog')::int as "backlog",
+        count(t.id) filter (where s.category = 'todo')::int as "todo",
+        count(t.id) filter (where s.category = 'in_progress')::int as "inProgress"
+      from projects p
+      left join tasks t on t.project_id = p.id
+      left join project_statuses s on s.id = t.status_id
+      where p.workspace_id = $1 and p.archived_at is null
+      group by p.id
+      order by p.sort_order asc, p.created_at asc
+    `,
+    [workspaceId],
+  );
+  return rows;
+}

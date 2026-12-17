@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { CommandTip } from "@/components/workspace/command-tip";
+import { ProjectWorkloadCard } from "@/components/workspace/project-workload";
 import { NewTaskButton } from "@/components/workspace/task/quick-create-task";
 import { TaskRow } from "@/components/workspace/task/task-list";
 import {
@@ -28,6 +29,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { canManageWorkspace } from "@/lib/permissions";
+import { getProjectWorkload } from "@/lib/projects";
 import { getTasksForUser } from "@/lib/tasks";
 import {
   getWorkspaceMembers,
@@ -47,10 +49,11 @@ export default async function HomePage({
 }) {
   const { workspace: slug } = await params;
   const { user, workspace } = await requireWorkspacePage(slug);
-  const [counts, members, focusTasks] = await Promise.all([
+  const [counts, members, focusTasks, workload] = await Promise.all([
     getWorkspaceOverviewCounts(workspace.id, user.id),
     getWorkspaceMembers(workspace.id),
     getTasksForUser(workspace.id, user.id, "my-tasks", 6),
+    getProjectWorkload(workspace.id),
   ]);
 
   const base = `/w/${workspace.slug}`;
@@ -217,6 +220,11 @@ export default async function HomePage({
               />
             </div>
           </Card>
+
+          <ProjectWorkloadCard
+            projects={workload}
+            workspaceSlug={workspace.slug}
+          />
 
           <Card className="overflow-hidden">
             <CardHeader
