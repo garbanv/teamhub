@@ -4,8 +4,29 @@
     {
       "name": "hub-dev",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev"],
+      "runtimeArgs": [
+        "dev"
+      ],
       "port": 3000
+    },
+    {
+      "name": "teamhub-screens",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "DATABASE_URL=postgresql://hub:hub@localhost:5434/hub_screens pnpm dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "landing",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/s/005921721184/scratchpad/static.cjs",
+        "src",
+        "4173"
+      ],
+      "port": 4173
     }
   ]
 }
