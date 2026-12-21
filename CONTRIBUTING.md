@@ -21,10 +21,22 @@ Thanks for your interest in improving TeamHub. This guide covers how to get a lo
 
 - Open an issue first for larger changes, so the approach can be agreed before you invest time.
 - Keep pull requests focused on one change.
-- Run `pnpm typecheck` and `pnpm build`; CI runs both against a fresh database.
+- Run `pnpm typecheck`, `pnpm test` and `pnpm build`; CI runs all three against a fresh database.
+- Add or update tests for the behavior you change (see **Tests** below).
 - Schema changes go in a new numbered file under `db/migrations/`. Never edit a migration that has already been released.
 - Data access stays in `lib/*` modules with parameterized SQL, and every API route checks workspace access through `lib/access.ts` / `lib/permissions.ts`.
 - Use clear commit messages in the existing style (`feat: …`, `fix: …`, `docs: …`).
+
+## Tests
+
+Tests use [Vitest](https://vitest.dev/) and live in `tests/`:
+
+- `tests/unit/`: fast tests for code that does not touch the database. Run with `pnpm test:unit`.
+- `tests/integration/`: calls the real API route handlers as different users against PostgreSQL, to check who can see and change what. Run with `pnpm test:integration`.
+
+Integration tests need the local database from `docker compose up -d`. They create, wipe and migrate a separate `hub_test` database on every run, so your development data is never touched. Point them elsewhere with `TEST_DATABASE_URL`; the database name must end in `_test`.
+
+Any new API route that reads or changes workspace data should get an access-control test in `tests/integration/access-control.test.ts`.
 
 ## Reporting bugs and requesting features
 

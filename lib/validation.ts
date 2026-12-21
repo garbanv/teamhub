@@ -38,9 +38,18 @@ export const searchSchema = z.object({
 });
 
 export const safeNextPath = (value: string | null | undefined) => {
-  if (!value) return null;
-  if (!value.startsWith("/") || value.startsWith("//")) return null;
-  return value;
+  if (!value || !value.startsWith("/")) return null;
+  // Browsers treat "\" like "/" and drop tabs and newlines, so "/\evil.com"
+  // or "/\t/evil.com" would become "//evil.com". Resolve the path the same
+  // way a browser does and keep it only if it stays on this site.
+  const base = "http://same-site.invalid";
+  try {
+    const url = new URL(value, base);
+    if (url.origin !== base) return null;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return null;
+  }
 };
 
 export const projectKeySchema = z

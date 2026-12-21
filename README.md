@@ -382,6 +382,7 @@ You can also use **New task** inside a project page, where the project picker is
 | `pnpm build` | Production build |
 | `pnpm start` | Start the production server |
 | `pnpm typecheck` | TypeScript check |
+| `pnpm test` | Run unit and integration tests (integration tests use a separate `hub_test` database) |
 | `pnpm db:migrate` | Apply pending SQL migrations |
 | `pnpm db:seed` | Create or complete the demo workspace |
 | `pnpm db:reset` | Drop and recreate the `public` schema (asks for database name confirmation) |
