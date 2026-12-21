@@ -257,32 +257,56 @@ export function startWhiteboardRealtime() {
   });
 }
 
-async function onConnection(conn: WebSocket, boardId: string, userId: string) {
+export async function onConnection(conn: WebSocket, boardId: string, userId: string) {
   conn.binaryType = "arraybuffer";
+
+  // Listen before the room has loaded: the client sends sync step 1 as soon as
+  // the socket opens, and a message that arrives with no listener is dropped,
+  // which leaves the board empty until a reload. Queue until the room is ready.
+  let room: Room | null = null;
+  let closed = false;
+  const queued: Uint8Array[] = [];
+  const receive = (data: Uint8Array) => {
+    try {
+      handleMessage(room!, conn, data, userId);
+    } catch (error) {
+      console.error("[whiteboard] bad message", error);
+    }
+  };
+  conn.on("message", (data: ArrayBuffer) => {
+    const bytes = new Uint8Array(data);
+    if (room) receive(bytes);
+    else queued.push(bytes);
+  });
+  conn.on("close", () => {
+    closed = true;
+    if (room) void closeConn(room, conn);
+  });
+  conn.on("error", () => conn.close());
+
   let promise = rooms.get(boardId);
   if (!promise) {
     promise = createRoom(boardId);
     rooms.set(boardId, promise);
     promise.catch(() => rooms.delete(boardId));
   }
-  let room: Room;
+  let loaded: Room;
   try {
-    room = await promise;
+    loaded = await promise;
   } catch {
     conn.close();
     return;
   }
 
+  if (closed) {
+    // Gone while the room loaded: release the room if nobody else holds it.
+    void closeConn(loaded, conn);
+    return;
+  }
+
+  room = loaded;
   room.conns.set(conn, new Set());
-  conn.on("message", (data: ArrayBuffer) => {
-    try {
-      handleMessage(room, conn, new Uint8Array(data), userId);
-    } catch (error) {
-      console.error("[whiteboard] bad message", error);
-    }
-  });
-  conn.on("close", () => void closeConn(room, conn));
-  conn.on("error", () => conn.close());
+  for (const data of queued.splice(0)) receive(data);
 
   // Initial sync step 1 + current awareness.
   const encoder = encoding.createEncoder();
