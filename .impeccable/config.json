@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "src/index.html"
+        ],
+        "createdAt": "2026-12-21T18:48:11.927Z",
+        "reason": "Claude judged: the indigo self-host section's inner .wrap.section supplies padding-block and gutter inset; text is not flush"
+      }
+    ]
+  }
+}

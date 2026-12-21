@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TeamHub — A calmer place for team work</title>
+  <meta name="description" content="TeamHub is an open-source, self-hosted team workspace: projects, tasks, docs and whiteboards in one keyboard-friendly app. MIT licensed." />
+  <meta name="theme-color" content="#3d3bd4" />
+  <meta property="og:title" content="TeamHub — A calmer place for team work" />
+  <meta property="og:description" content="Projects, tasks, docs and whiteboards in one open-source workspace you host yourself." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="assets/screens/board-light.webp" />
+  <link rel="icon" href="assets/teamhub-mark.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,300..900&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="assets/screens/board-light.webp" />
+  <style>
+    :root {
+      --paper: #f4f6fb;
+      --paper-2: #e9edf6;
+      --coral: #ff6c5c;
+      --indigo: #3d3bd4;
+      --violet: #6a44cf; /* where coral and indigo overprint, tuned toward the mark */
+      --ink: #14132b;
+      --ink-2: #47465f;
+      --rule: #cfd5e4;
+      --on-indigo: #f4f6fb;
+      --on-indigo-2: #c9ccf4;
+      --display: "Anybody", "Hanken Grotesk", sans-serif;
+      --text: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --gutter: clamp(20px, 4vw, 56px);
+      --max: 1320px;
+      --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--text);
+      font-size: 18px;
+      line-height: 1.55;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      caret-color: var(--indigo);
+    }
+    ::selection { background: var(--coral); color: var(--ink); }
+    html { scrollbar-color: var(--indigo) var(--paper-2); }
+    img { display: block; max-width: 100%; height: auto; }
+    a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
+    :focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 2px; }
+    .indigo :focus-visible { outline-color: var(--coral); }
+    .wrap { width: min(100% - 2 * var(--gutter), var(--max)); margin-inline: auto; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--ink); color: var(--paper); padding: 10px 14px; font-weight: 700; }
+    .skip:focus { top: 12px; }
+
+    /* ---------- Ink system ---------- */
+    .grain { position: relative; isolation: isolate; }
+    .grain::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+      background-image: var(--grain); mix-blend-mode: multiply; opacity: .18;
+    }
+
+    /* Stamped tab buttons: printed in one ink, with the second ink misregistered behind. */
+    .stamp {
+      --face: var(--indigo); --text-c: var(--on-indigo); --under: var(--coral);
+      position: relative; display: inline-flex; align-items: center; gap: .6em;
+      padding: .9em 1.35em; font: 700 1rem/1 var(--text); letter-spacing: .01em;
+      color: var(--text-c); text-decoration: none; background: none;
+      border: 0; cursor: pointer; isolation: isolate;
+      transition: transform .5s var(--ease);
+    }
+    .stamp::before, .stamp::after { content: ""; position: absolute; inset: 0; }
+    .stamp::before {
+      z-index: -2; background: var(--under);
+      transform: translate(5px, 5px);
+      transition: transform .5s var(--ease);
+    }
+    .stamp::after { z-index: -1; background: var(--face); }
+    .stamp:hover { transform: translate(-2px, -2px); }
+    .stamp:hover::before { transform: translate(8px, 8px); }
+    .stamp:active { transform: translate(2px, 2px); }
+    .stamp:active::before { transform: translate(1px, 1px); }
+    .stamp--coral { --face: var(--coral); --text-c: var(--ink); --under: var(--indigo); }
+    .stamp--paper { --face: var(--paper); --text-c: var(--indigo); --under: var(--coral); }
+    .stamp svg { width: 1.15em; height: 1.15em; flex: none; }
+
+    /* Printed plates: two duotone ink passes slide into registration, then the full-colour screen lands. */
+    .plate { position: relative; margin: 0; isolation: isolate; }
+    .plate__frame { position: relative; isolation: isolate; background: #fff; }
+    .plate__img { position: relative; z-index: 2; width: 100%; transition: opacity .7s var(--ease) .45s; outline: 2px solid var(--ink); outline-offset: -1px; }
+    .plate__ink {
+      position: absolute; inset: 0; z-index: 1; overflow: hidden; mix-blend-mode: multiply;
+      transition: transform 1.1s var(--ease);
+    }
+    .plate__ink img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.5); mix-blend-mode: screen; }
+    .plate__ink--coral { background: var(--coral); transform: translate(-11px, 11px); }
+    .plate__ink--indigo { background: var(--indigo); transform: translate(11px, -11px); }
+    .plate__frame::after { content: ""; position: absolute; z-index: 4; top: -9px; left: 14%; width: 46px; height: 7px; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); transform: rotate(-3deg); }
+    .plate__frame::before { content: ""; position: absolute; z-index: 4; top: -9px; right: 18%; width: 46px; height: 7px; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); transform: rotate(2deg); }
+    .phones .plate__frame::before, .phones .plate__frame::after { display: none; }
+    .plate__img, .plate__ink img { object-position: var(--focus, 50% 0); }
+    @media (max-width: 700px) {
+      .plate:not(.plate--phone) .plate__img, .plate:not(.plate--phone) .plate__ink img { aspect-ratio: 5 / 6; height: auto; object-fit: cover; }
+      .plate__ink--coral { transform: translate(-7px, 7px); } .plate__ink--indigo { transform: translate(7px, -7px); }
+    }
+    .js .plate:not(.is-printed) .plate__img { opacity: 0; transition-delay: 0s; transition-duration: .2s; }
+    .js .plate:not(.is-printed) .plate__ink--coral { transform: translate(-34px, 22px); }
+    .js .plate:not(.is-printed) .plate__ink--indigo { transform: translate(30px, -26px); }
+    .plate figcaption { margin-top: 18px; font-size: .875rem; color: var(--ink-2); }
+
+    /* ---------- Header ---------- */
+    .top { position: sticky; top: 0; z-index: 40; background: color-mix(in oklab, var(--paper) 88%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid transparent; transition: border-color .3s; }
+    .top.is-stuck { border-bottom-color: var(--rule); }
+    .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 68px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font: 800 1.15rem/1 var(--display); font-variation-settings: "wdth" 110; text-decoration: none; letter-spacing: -.01em; }
+    .brand img { width: 30px; height: 30px; }
+    .nav { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 32px); font-weight: 600; font-size: .95rem; }
+    .nav a:not(.stamp) { text-decoration: none; color: var(--ink-2); transition: color .2s; }
+    .nav a:not(.stamp):hover { color: var(--indigo); }
+    .nav .stamp { padding: .7em 1.05em; font-size: .9rem; }
+    @media (max-width: 760px) { .nav a:not(.stamp) { display: none; } }
+
+    /* ---------- Hero ---------- */
+    .hero { position: relative; padding-top: clamp(8px, 2vw, 24px); }
+    .wordmark {
+      position: relative; height: clamp(54px, 17vw, 260px); margin-left: calc(-1 * var(--gutter) - .07em);
+      font: 900 clamp(62px, 19vw, 290px)/.8 var(--display); letter-spacing: -.045em; white-space: nowrap; user-select: none;
+      font-variation-settings: "wdth" var(--wdth, 100);
+    }
+    .wordmark span { position: absolute; left: 0; top: 0; }
+    .wordmark .w-coral { color: var(--coral); }
+    .wordmark .w-indigo { color: var(--indigo); clip-path: inset(0 0 0 var(--cut, 57%)); transform: translate(var(--mis, .035em), calc(var(--mis, .035em) * -.5)); transition: transform 1.2s var(--ease); }
+    .wordmark .w-violet { color: var(--violet); clip-path: inset(0 0 0 var(--cut, 57%)); transition: opacity .5s var(--ease) .8s; }
+    .js .hero:not(.is-printed) .w-indigo { --mis: .18em; }
+    .js .hero:not(.is-printed) .w-violet { opacity: 0; transition-delay: 0s; }
+    .hero__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 64px); align-items: start; margin-top: clamp(-64px, -3vw, -20px); position: relative; z-index: 2; }
+    .hero__copy { padding-top: clamp(40px, 4.5vw, 72px); }
+    h1, h2, h3 { font-family: var(--display); font-weight: 800; letter-spacing: -.03em; line-height: .98; margin: 0; text-wrap: balance; }
+    h1 { font-size: clamp(2.5rem, 4.4vw, 4.4rem); font-variation-settings: "wdth" 92; }
+    .lede { font-size: clamp(1.1rem, 1.5vw, 1.3rem); color: var(--ink-2); max-width: 34ch; margin: 20px 0 28px; text-wrap: pretty; }
+    .actions { display: flex; flex-wrap: wrap; gap: 18px 16px; }
+    .hero__note { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .9rem; color: var(--ink-2); }
+    .hero__note b { color: var(--ink); font-weight: 700; }
+    .hero__plate { padding-top: clamp(0px, 2vw, 24px); }
+    @media (max-width: 900px) {
+      .hero__grid { grid-template-columns: minmax(0, 1fr); margin-top: 4px; }
+      .hero__copy { padding-top: 24px; }
+    }
+
+    /* ---------- Section rhythm ---------- */
+    section { position: relative; }
+    .section { padding-block: clamp(64px, 8vw, 120px); }
+    .section + .section { padding-top: clamp(24px, 3vw, 48px); }
+    h2 { font-size: clamp(2.2rem, 4.6vw, 4.25rem); font-variation-settings: "wdth" 96; }
+    .body { font-size: clamp(1.05rem, 1.3vw, 1.2rem); color: var(--ink-2); max-width: 46ch; margin: 22px 0 0; text-wrap: pretty; }
+    .list { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 10px; font-size: 1rem; }
+    .list li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; align-items: baseline; }
+    .list li::before { content: ""; width: 10px; height: 10px; background: var(--coral); transform: translateY(1px); box-shadow: 3px -3px 0 -1px var(--indigo); }
+
+    /* ---------- Overprint diagram ---------- */
+    .over { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 6vw, 96px); align-items: center; }
+    .venn { position: relative; aspect-ratio: 1.45; width: 100%; max-width: 640px; justify-self: center; container-type: inline-size; }
+    .venn__c { overflow: hidden; position: absolute; top: 4%; width: 64%; aspect-ratio: 1; border-radius: 50%; transition: transform 1.2s var(--ease), opacity .6s var(--ease) .7s; }
+    .venn__lens { left: 0; background: none; }
+    .venn__lens::before { content: ""; position: absolute; top: 0; left: 56.25%; width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--violet); }
+    .js .venn:not(.is-printed) .venn__lens { opacity: 0; transition-delay: 0s; }
+    .venn__c--a { left: 0; background: var(--coral); }
+    .venn__c--b { right: 0; background: var(--indigo); }
+    .js .venn:not(.is-printed) .venn__c--a { transform: translateX(-14%); }
+    .js .venn:not(.is-printed) .venn__c--b { transform: translateX(14%); }
+    .venn__label { position: absolute; top: 50%; width: 27%; margin: 0; transform: translateY(-50%); z-index: 2; font: 800 clamp(.85rem, 4.4cqi, 1.6rem)/1.05 var(--display); font-variation-settings: "wdth" 90; }
+    .venn__label--a { left: 6%; color: var(--ink); }
+    .venn__label--b { right: 6%; text-align: right; color: var(--on-indigo); }
+    .venn__label small { display: block; margin-top: 8px; font: 500 clamp(.7rem, 2.3cqi, .9rem)/1.35 var(--text); }
+    .venn__mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; width: 22%; margin: 0; text-align: center; color: var(--on-indigo); font: 700 clamp(.68rem, 2.4cqi, .95rem)/1.25 var(--text); }
+    @container (max-width: 420px) { .venn__label small { display: none; } }
+    .venn__mid kbd { display: inline-block; margin-bottom: 6px; font: 600 .8rem/1 var(--mono); padding: 4px 6px; border: 1.5px solid currentColor; }
+    @media (max-width: 900px) { .over { grid-template-columns: minmax(0, 1fr); } }
+
+    /* ---------- Feature spreads ---------- */
+    .spread { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+    .spread--flip { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
+    .spread--flip .spread__copy { order: 2; }
+    @media (max-width: 900px) {
+      .spread, .spread--flip { grid-template-columns: minmax(0, 1fr); }
+      .spread--flip .spread__copy { order: 0; }
+    }
+    .switch { display: inline-flex; margin-top: 30px; border: 2px solid var(--ink); background: var(--paper); }
+    .switch button {
+      font: 700 .95rem/1 var(--text); padding: 12px 18px; border: 0; background: transparent; color: var(--ink);
+      cursor: pointer; transition: background .25s, color .25s;
+    }
+    .switch button + button { border-left: 2px solid var(--ink); }
+    .switch button:hover { background: var(--paper-2); }
+    .switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+    .spread--wide { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: end; row-gap: clamp(36px, 5vw, 64px); }
+    .spread--wide .spread__copy { display: contents; }
+    .spread--wide h2 { grid-column: 1; align-self: end; font-size: clamp(2.6rem, 6.4vw, 6rem); }
+    .spread--wide .body { grid-column: 2; align-self: end; margin: 0; }
+    .spread--wide .list { grid-column: 2; margin-top: -24px; }
+    .spread--wide .plate { grid-column: 1 / -1; margin-inline: calc(-1 * var(--gutter)); padding: clamp(28px, 4vw, 56px) var(--gutter); background: var(--coral); }
+    @media (max-width: 900px) { .spread--wide { grid-template-columns: minmax(0, 1fr); } .spread--wide .spread__copy { display: block; } .spread--wide .body { margin-top: 22px; } .spread--wide .list { margin-top: 24px; } }
+    .bleed-coral { position: absolute; inset: 14% -6% -10% 18%; background: var(--coral); z-index: -1; }
+    .spread--flip .bleed-coral { inset: 18% 22% -12% -8%; }
+
+    /* ---------- Keyboard ---------- */
+    .keys { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+    .key {
+      display: grid; grid-template-rows: auto auto; gap: 10px; min-width: 128px; padding: 16px 18px 14px;
+      border: 2px solid var(--ink); position: relative; isolation: isolate; cursor: pointer;
+      transition: transform .45s var(--ease);
+    }
+    .key::before, .key::after { content: ""; position: absolute; inset: -2px; }
+    .key::before { z-index: -2; background: var(--indigo); transform: translate(6px, 6px); transition: transform .45s var(--ease); }
+    .key::after { z-index: -1; background: var(--paper); transition: background .3s; }
+    .key kbd { font: 700 1.5rem/1 var(--mono); letter-spacing: -.02em; }
+    .key span { font-size: .85rem; color: var(--ink-2); }
+    .key.is-down { transform: translate(5px, 5px); }
+    .key.is-down::after { background: var(--coral); }
+    .key.is-down::before { transform: translate(1px, 1px); }
+    .key-hint { margin-top: 18px; font-size: .9rem; color: var(--ink-2); min-height: 1.5em; }
+    .key-hint strong { color: var(--indigo); }
+
+    /* ---------- Phones ---------- */
+    .phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 3vw, 40px); margin-top: clamp(40px, 6vw, 80px); align-items: start; }
+    .phones .plate:nth-child(2) { margin-top: clamp(24px, 5vw, 80px); }
+    .phones .plate:nth-child(3) { margin-top: clamp(48px, 10vw, 160px); }
+    .phones .plate__img { border-radius: 22px; }
+    .phones .plate__ink { border-radius: 22px; }
+    @media (max-width: 640px) {
+      .phones { grid-template-columns: repeat(3, 70%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 16px; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); }
+      .phones .plate { scroll-snap-align: start; margin-top: 0 !important; }
+    }
+
+    /* ---------- Capability index ---------- */
+    .index { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(50%, 200px), 1fr)); border-top: 2px solid var(--ink); border-left: 2px solid var(--ink); margin-top: 20px; }
+    .cell { position: relative; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); padding: 16px 18px 18px; display: grid; gap: 6px; align-content: start; min-height: 128px; background: var(--paper); transition: background .25s; }
+    .cell:hover { background: #fff; }
+    .cell code { position: absolute; top: 12px; right: 12px; font: 600 .7rem/1 var(--mono); color: var(--ink-2); letter-spacing: .02em; }
+    .cell b { padding-right: 3.2em; }
+    .index-key { display: flex; align-items: center; gap: 10px; margin-top: 28px; font-size: .9rem; color: var(--ink-2); }
+    .index-key i { width: 18px; height: 18px; background: var(--coral); border: 2px solid var(--ink); }
+    .cell b { font: 800 1.08rem/1.15 var(--display); font-variation-settings: "wdth" 92; letter-spacing: -.01em; }
+    .cell span { font-size: .875rem; color: var(--ink-2); line-height: 1.4; }
+    .cell--ink { background: var(--coral); }
+    .cell--ink:hover { background: var(--coral); }
+    .cell--ink code { color: var(--ink); }
+    .cell--ink span { color: var(--ink); }
+
+    /* ---------- Self-host (indigo flood) ---------- */
+    .indigo { background: var(--indigo); color: var(--on-indigo); }
+    .indigo .body { color: var(--on-indigo-2); }
+    .indigo a { color: var(--on-indigo); }
+    .selfhost { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
+    @media (max-width: 900px) { .selfhost { grid-template-columns: minmax(0, 1fr); } }
+    .terminal { position: relative; color: #e8e9f7; font: 400 clamp(.82rem, 1.1vw, .95rem)/1.7 var(--mono); isolation: isolate; }
+    .terminal::before, .terminal::after { content: ""; position: absolute; inset: 0; }
+    .terminal::before { z-index: -2; background: var(--coral); transform: translate(10px, 10px); }
+    .terminal::after { z-index: -1; background: var(--ink); }
+    .terminal__bar { background: var(--ink); display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 12px 20px; border-bottom: 1px solid #2c2b4a; font: 600 .78rem/1 var(--mono); color: #a7a8d6; }
+    .terminal pre { background: var(--ink); margin: 0; padding: 20px 20px 24px; overflow-x: auto; white-space: pre; }
+    .terminal .c { color: #8e8fbf; }
+    .terminal .p { color: var(--coral); user-select: none; }
+    .copy {
+      display: inline-flex; align-items: center; gap: 6px; font: 600 .78rem/1 var(--mono); color: var(--ink);
+      background: var(--paper); border: 0; padding: 8px 10px; cursor: pointer; transition: background .2s;
+    }
+    .copy:hover { background: #fff; }
+    .copy svg { width: 14px; height: 14px; }
+    .copy[data-state="done"] { background: var(--coral); }
+    .opts { margin-top: 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 0; border-top: 1px solid rgba(244,246,251,.35); }
+    .opts div { padding: 18px 18px 0 0; }
+    .opts b { display: block; font: 800 1.05rem/1.2 var(--display); font-variation-settings: "wdth" 92; }
+    .opts span { font-size: .9rem; color: var(--on-indigo-2); }
+
+    /* ---------- Open source + roadmap ---------- */
+    .oss { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(32px, 6vw, 96px); }
+    @media (max-width: 900px) { .oss { grid-template-columns: minmax(0, 1fr); } }
+    .road { list-style: none; padding: 0; margin: 0; border-top: 2px solid var(--ink); }
+    .road li { padding: 18px 0; border-bottom: 2px dashed var(--ink-2); display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: baseline; }
+    .road li b { font: 800 1.15rem/1.2 var(--display); font-variation-settings: "wdth" 92; }
+    .road li em { font: 600 .75rem/1 var(--mono); font-style: normal; color: var(--ink-2); border: 1.5px dashed var(--ink-2); padding: 5px 7px; white-space: nowrap; }
+    .road__h { font: 700 .95rem/1 var(--text); margin: 0 0 14px; }
+
+    /* ---------- Close ---------- */
+    .close { padding-block: clamp(80px, 10vw, 140px) 0; overflow: hidden; }
+    .close h2 { font-size: clamp(2.6rem, 6vw, 5.5rem); max-width: 16ch; }
+    .close .actions { margin-top: 36px; }
+    .close .wordmark { margin-top: clamp(48px, 7vw, 110px); }
+    footer { border-top: 2px solid var(--ink); padding-block: 26px 40px; font-size: .875rem; color: var(--ink-2); }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
+      .js .plate:not(.is-printed) .plate__img { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top" id="top">
+    <div class="wrap">
+      <a class="brand" href="#main" aria-label="TeamHub home"><img src="assets/teamhub-mark.svg" alt="" width="30" height="30" />TeamHub</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#plan">Plan</a>
+        <a href="#write">Write</a>
+        <a href="#sketch">Sketch</a>
+        <a href="#self-host">Self-host</a>
+        <a class="stamp" href="https://github.com/garbanv/teamhub">
+          <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" id="hero" aria-labelledby="hero-title">
+      <div class="wordmark" aria-hidden="true"><span class="w-coral">TEAMHUB</span><span class="w-indigo">TEAMHUB</span><span class="w-violet">TEAMHUB</span></div>
+      <div class="hero__grid">
+        <div class="hero__copy">
+          <h1 id="hero-title">A calmer place for team work.</h1>
+          <p class="lede">Projects, tasks, docs and whiteboards in one keyboard-friendly workspace. Open source under MIT, running on your own server.</p>
+          <div class="actions">
+            <a class="stamp" href="https://github.com/garbanv/teamhub">
+              <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+              View on GitHub
+            </a>
+            <a class="stamp stamp--coral" href="#self-host">
+              Self-host it
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+            </a>
+          </div>
+          <p class="hero__note"><span><b>One Docker image</b> + PostgreSQL</span><span><b>Your data</b> in your database</span><span><b>MIT</b> licensed</span></p>
+        </div>
+        <figure class="plate hero__plate" data-plate style="--focus: 40% 0">
+          <div class="plate__frame">
+            <div class="plate__ink plate__ink--coral"><img src="assets/screens/board-light.webp" alt="" width="2880" height="1800" /></div>
+            <div class="plate__ink plate__ink--indigo"><img src="assets/screens/board-light.webp" alt="" width="2880" height="1800" /></div>
+            <img class="plate__img" src="assets/screens/board-light.webp" width="2880" height="1800" alt="TeamHub board view of the Website Refresh project, with tasks WEB-2 to WEB-7 in Backlog, Todo, In Progress and In Review columns." fetchpriority="high" />
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section wrap" aria-labelledby="over-title">
+      <div class="over">
+        <div>
+          <h2 id="over-title">Two kinds of work. One place where they meet.</h2>
+          <p class="body">Most teams keep the plan in one tool and the thinking in another. TeamHub prints both on the same page: projects and tasks on one side, docs and whiteboards on the other, and a single sidebar, search and notification bell across all of it.</p>
+        </div>
+        <div class="venn" data-reveal role="img" aria-label="Diagram: projects and tasks overlap with docs and whiteboards; the overlap is one search, one sidebar and one notification bell.">
+          <div class="venn__c venn__c--a grain"></div>
+          <div class="venn__c venn__c--b grain"></div>
+          <div class="venn__c venn__lens grain"></div>
+          <p class="venn__label venn__label--a">Projects &amp; tasks<small>Workflows, views, due dates</small></p>
+          <p class="venn__label venn__label--b">Docs &amp; boards<small>Pages, canvases, files</small></p>
+          <p class="venn__mid"><kbd>⌘K</kbd><br />One search, one sidebar, one bell</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="plan" aria-labelledby="plan-title">
+      <div class="spread">
+        <div class="spread__copy">
+          <h2 id="plan-title">Plan the work your way.</h2>
+          <p class="body">Every project gets its own workflow and task IDs like <strong>WEB-12</strong>. Switch between list, board and timeline in one click, filter by assignee, status, priority, label or due date, and save the view for yourself or the whole team.</p>
+          <div class="switch" role="group" aria-label="Project view">
+            <button type="button" data-view="list" aria-pressed="true">List</button>
+            <button type="button" data-view="board" aria-pressed="false">Board</button>
+            <button type="button" data-view="timeline" aria-pressed="false">Timeline</button>
+          </div>
+          <ul class="list">
+            <li>Drag cards between statuses, or use the keyboard</li>
+            <li>Subtasks, related tasks and multiple assignees</li>
+            <li>My Tasks, This Week, Overdue and Due Soon, built in</li>
+          </ul>
+        </div>
+        <figure class="plate" data-plate id="plan-plate" style="--focus: 30% 0">
+          <div class="bleed-coral grain" aria-hidden="true"></div>
+          <div class="plate__frame">
+            <div class="plate__ink plate__ink--coral"><img src="assets/screens/list-light.webp" alt="" width="2880" height="1800" loading="lazy" /></div>
+            <div class="plate__ink plate__ink--indigo"><img src="assets/screens/list-light.webp" alt="" width="2880" height="1800" loading="lazy" /></div>
+            <img class="plate__img" src="assets/screens/list-light.webp" width="2880" height="1800" loading="lazy" alt="Website Refresh project in list view." />
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section wrap" id="write" aria-labelledby="write-title">
+      <div class="spread spread--flip">
+        <div class="spread__copy">
+          <h2 id="write-title">Docs that sit next to the tasks.</h2>
+          <p class="body">Nested pages and a block editor with a slash menu: tables, checklists, images and file attachments. Everything autosaves, and you drag pages around the sidebar to reorganise the tree.</p>
+          <div class="switch" role="group" aria-label="Theme">
+            <button type="button" data-theme-shot="light" aria-pressed="true">Light</button>
+            <button type="button" data-theme-shot="dark" aria-pressed="false">Dark</button>
+          </div>
+          <ul class="list">
+            <li>Light, dark or follow the system</li>
+            <li>Uploads stored in PostgreSQL or any S3-compatible bucket</li>
+          </ul>
+        </div>
+        <figure class="plate" data-plate id="write-plate" style="--focus: 32% 10%">
+          <div class="bleed-coral grain" aria-hidden="true"></div>
+          <div class="plate__frame">
+            <div class="plate__ink plate__ink--coral"><img src="assets/screens/doc-light.webp" alt="" width="2880" height="1800" loading="lazy" /></div>
+            <div class="plate__ink plate__ink--indigo"><img src="assets/screens/doc-light.webp" alt="" width="2880" height="1800" loading="lazy" /></div>
+            <img class="plate__img" src="assets/screens/doc-light.webp" width="2880" height="1800" loading="lazy" alt="The Team handbook doc page with headings, a bullet list, a quote and a checklist, in the nested docs sidebar." />
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section wrap" id="sketch" aria-labelledby="sketch-title">
+      <div class="spread spread--wide">
+        <div class="spread__copy">
+          <h2 id="sketch-title">Think out loud on an infinite canvas.</h2>
+          <p class="body">Sticky notes, shapes, text, tables, link cards, images and frames. Connect them with arrows, label the arrows, and watch teammates' cursors move as you all edit the same board live.</p>
+          <ul class="list">
+            <li>Real-time collaboration with presence</li>
+            <li>Undo only touches your own changes</li>
+            <li>Export any board as a PNG</li>
+          </ul>
+        </div>
+        <figure class="plate plate--wide" data-plate style="--focus: 52% 40%">
+          <div class="plate__frame">
+            <div class="plate__ink plate__ink--coral"><img src="assets/screens/whiteboard-light.webp" alt="" width="2880" height="1800" loading="lazy" /></div>
+            <div class="plate__ink plate__ink--indigo"><img src="assets/screens/whiteboard-light.webp" alt="" width="2880" height="1800" loading="lazy" /></div>
+            <img class="plate__img" src="assets/screens/whiteboard-light.webp" width="2880" height="1800" loading="lazy" alt="A whiteboard titled Website launch plan with Discover, Build and Launch frames, sticky notes, shapes and connecting arrows." />
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section wrap" id="keys" aria-labelledby="keys-title">
+      <div class="spread spread--flip">
+        <div class="spread__copy">
+          <h2 id="keys-title">Your hands stay on the keyboard.</h2>
+          <p class="body">Search projects, tasks, docs and boards from anywhere. Create a task without leaving the page you are on. Start a new doc in one chord.</p>
+          <div class="keys" aria-label="Keyboard shortcuts">
+            <div class="key" data-key="k"><kbd>⌘K</kbd><span>Search and jump</span></div>
+            <div class="key" data-key="c"><kbd>C</kbd><span>Quick-create a task</span></div>
+            <div class="key" data-key="n"><kbd>⌥N</kbd><span>New docs page</span></div>
+          </div>
+          <p class="key-hint" aria-live="polite">Try them on this page.</p>
+        </div>
+        <figure class="plate" data-plate style="--focus: 50% 15%">
+          <div class="bleed-coral grain" aria-hidden="true"></div>
+          <div class="plate__frame">
+            <div class="plate__ink plate__ink--coral"><img src="assets/screens/palette-light.webp" alt="" width="2880" height="1800" loading="lazy" /></div>
+            <div class="plate__ink plate__ink--indigo"><img src="assets/screens/palette-light.webp" alt="" width="2880" height="1800" loading="lazy" /></div>
+            <img class="plate__img" src="assets/screens/palette-light.webp" width="2880" height="1800" loading="lazy" alt="The command palette open over the home page, searching “web” and listing the Website Refresh project and its tasks." />
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section wrap" aria-labelledby="loop-title">
+      <div class="spread">
+        <div class="spread__copy">
+          <h2 id="loop-title">Everyone knows what changed.</h2>
+          <p class="body">Comment with @mentions, follow the tasks you care about, and read the full activity history on every task. Notifications arrive in the app, and each person chooses whether they also want them by email or push.</p>
+          <ul class="list">
+            <li>Mentions add teammates as followers</li>
+            <li>Email and push are opt-in, per person</li>
+          </ul>
+        </div>
+        <figure class="plate" data-plate style="--focus: 38% 5%">
+          <div class="bleed-coral grain" aria-hidden="true"></div>
+          <div class="plate__frame">
+            <div class="plate__ink plate__ink--coral"><img src="assets/screens/task-light.webp" alt="" width="2880" height="1800" loading="lazy" /></div>
+            <div class="plate__ink plate__ink--indigo"><img src="assets/screens/task-light.webp" alt="" width="2880" height="1800" loading="lazy" /></div>
+            <img class="plate__img" src="assets/screens/task-light.webp" width="2880" height="1800" loading="lazy" alt="Task WEB-2, Write the new homepage copy, with its description, properties panel, related task, and comments and activity tabs." />
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section wrap" aria-labelledby="phone-title">
+      <h2 id="phone-title">In your pocket, too.</h2>
+      <p class="body">TeamHub works on any screen and installs like an app on desktop, iPhone and Android, with an offline page when the connection drops.</p>
+      <div class="phones">
+        <figure class="plate plate--phone" data-plate>
+          <div class="plate__frame" style="background:transparent">
+            <div class="plate__ink plate__ink--coral"><img src="assets/screens/mobile-mytasks.webp" alt="" width="780" height="1688" loading="lazy" /></div>
+            <div class="plate__ink plate__ink--indigo"><img src="assets/screens/mobile-mytasks.webp" alt="" width="780" height="1688" loading="lazy" /></div>
+            <img class="plate__img" src="assets/screens/mobile-mytasks.webp" width="780" height="1688" loading="lazy" alt="My Tasks on a phone." />
+          </div>
+        </figure>
+        <figure class="plate plate--phone" data-plate>
+          <div class="plate__frame" style="background:transparent">
+            <div class="plate__ink plate__ink--coral"><img src="assets/screens/mobile-board.webp" alt="" width="780" height="1688" loading="lazy" /></div>
+            <div class="plate__ink plate__ink--indigo"><img src="assets/screens/mobile-board.webp" alt="" width="780" height="1688" loading="lazy" /></div>
+            <img class="plate__img" src="assets/screens/mobile-board.webp" width="780" height="1688" loading="lazy" alt="A project board on a phone." />
+          </div>
+        </figure>
+        <figure class="plate plate--phone" data-plate>
+          <div class="plate__frame" style="background:transparent">
+            <div class="plate__ink plate__ink--coral"><img src="assets/screens/mobile-doc.webp" alt="" width="780" height="1688" loading="lazy" /></div>
+            <div class="plate__ink plate__ink--indigo"><img src="assets/screens/mobile-doc.webp" alt="" width="780" height="1688" loading="lazy" /></div>
+            <img class="plate__img" src="assets/screens/mobile-doc.webp" width="780" height="1688" loading="lazy" alt="A docs page on a phone." />
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section wrap" aria-labelledby="index-title">
+      <h2 id="index-title">Everything in the box today.</h2>
+      <p class="body">No paid tier, no feature gates. This is the whole list of what ships in the current release.</p>
+      <p class="index-key"><i aria-hidden="true"></i>Printed in coral: shown in a screenshot on this page.</p>
+      <div class="index">
+        <div class="cell"><code>TH-1</code><b>Workspaces &amp; roles</b><span>Owner, admin and member</span></div>
+        <div class="cell"><code>TH-2</code><b>Private invite links</b><span>Email-bound, single use, 7-day expiry</span></div>
+        <div class="cell"><code>TH-3</code><b>Projects</b><span>Keys, colours, icons, leads, archive</span></div>
+        <div class="cell"><code>TH-4</code><b>Custom workflows</b><span>Per-project statuses in five categories</span></div>
+        <div class="cell"><code>TH-5</code><b>Task IDs</b><span>WEB-1, WEB-2, APP-1…</span></div>
+        <div class="cell"><code>TH-6</code><b>Rich descriptions</b><span>Formatting, lists, quotes, code</span></div>
+        <div class="cell"><code>TH-7</code><b>Subtasks &amp; links</b><span>Related tasks in both directions</span></div>
+        <div class="cell cell--ink"><code>TH-8</code><b>List, board, timeline</b><span>One click between them</span></div>
+        <div class="cell"><code>TH-9</code><b>Filters &amp; sorting</b><span>Assignee, status, priority, label, due</span></div>
+        <div class="cell"><code>TH-10</code><b>Saved views</b><span>Private or shared with the workspace</span></div>
+        <div class="cell"><code>TH-11</code><b>Personal views</b><span>My Tasks, This Week, Overdue, Due Soon</span></div>
+        <div class="cell"><code>TH-12</code><b>Comments &amp; mentions</b><span>With an @ picker</span></div>
+        <div class="cell"><code>TH-13</code><b>Activity feed</b><span>Every change on every task</span></div>
+        <div class="cell"><code>TH-14</code><b>Followers</b><span>Follow or unfollow any task</span></div>
+        <div class="cell"><code>TH-15</code><b>Notifications</b><span>In-app, plus opt-in email and push</span></div>
+        <div class="cell"><code>TH-16</code><b>Nested docs</b><span>Drag to reorder the page tree</span></div>
+        <div class="cell cell--ink"><code>TH-17</code><b>Block editor</b><span>Slash menu, tables, checklists</span></div>
+        <div class="cell"><code>TH-18</code><b>Uploads</b><span>Images and files, Postgres or S3</span></div>
+        <div class="cell cell--ink"><code>TH-19</code><b>Whiteboards</b><span>Infinite canvas, live presence</span></div>
+        <div class="cell"><code>TH-20</code><b>PNG export</b><span>Any board, one click</span></div>
+        <div class="cell cell--ink"><code>TH-21</code><b>Command palette</b><span>Search and jump with ⌘K</span></div>
+        <div class="cell"><code>TH-22</code><b>Themes</b><span>Light, dark and system</span></div>
+        <div class="cell cell--ink"><code>TH-23</code><b>Installable app</b><span>PWA on desktop and phone</span></div>
+        <div class="cell"><code>TH-24</code><b>Tested access control</b><span>Unit and access-control tests run in CI</span></div>
+      </div>
+    </section>
+
+    <section class="indigo grain" id="self-host" aria-labelledby="self-title">
+      <div class="section wrap selfhost">
+        <div>
+          <h2 id="self-title">Your server. Three commands.</h2>
+          <p class="body">TeamHub ships as one Docker image with a Compose file that includes PostgreSQL and an optional Caddy proxy for automatic HTTPS. Database migrations run by themselves every time it starts.</p>
+          <p class="body">Prefer Coolify? Follow the <a href="https://github.com/garbanv/teamhub/blob/main/COOLIFY.md">Coolify guide</a>. Everything else is in the <a href="https://github.com/garbanv/teamhub#production-deployment">deployment docs</a>.</p>
+        </div>
+        <div>
+          <div class="terminal">
+            <div class="terminal__bar"><span>your-server ~</span>
+              <button class="copy" type="button" data-copy="install">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="1"/><path d="M5 15H4a1 1 0 01-1-1V4a1 1 0 011-1h10a1 1 0 011 1v1"/></svg>
+                <span>Copy</span>
+              </button>
+            </div>
+<pre id="install"><span class="p">$ </span>git clone https://github.com/garbanv/teamhub.git &amp;&amp; cd teamhub
+<span class="p">$ </span>cp .env.production.example .env  <span class="c"># set your domain and secrets</span>
+<span class="p">$ </span>docker compose -f docker-compose.prod.yml up -d --build</pre>
+          </div>
+          <div class="opts">
+            <div><b>Email</b><span>Any SMTP server, for invites and notifications</span></div>
+            <div><b>File storage</b><span>PostgreSQL by default, or an S3-compatible bucket</span></div>
+            <div><b>Push</b><span>Add a VAPID key pair to turn it on</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap" aria-labelledby="oss-title">
+      <div class="oss">
+        <div>
+          <h2 id="oss-title">Open source, honestly scoped.</h2>
+          <p class="body">TeamHub is MIT licensed. Read every line, run it for your team, fork it, or send a pull request. What you see on this page is what ships today; what is still being built is labelled as such.</p>
+          <div class="actions" style="margin-top:34px">
+            <a class="stamp" href="https://github.com/garbanv/teamhub/blob/main/CONTRIBUTING.md">Contribute</a>
+            <a class="stamp stamp--paper" href="https://github.com/garbanv/teamhub/blob/main/LICENSE">Read the license</a>
+          </div>
+        </div>
+        <div>
+          <p class="road__h">On the roadmap</p>
+          <ul class="road">
+            <li><b>Teamspaces, favorites and page permissions</b><em>planned</em></li>
+            <li><b>Live co-editing in docs</b><em>planned</em></li>
+            <li><b>Task embeds and linked docs</b><em>planned</em></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="close wrap" aria-labelledby="close-title">
+      <h2 id="close-title">Give your team a calmer place to work.</h2>
+      <div class="actions">
+        <a class="stamp" href="https://github.com/garbanv/teamhub">
+          <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          View on GitHub
+        </a>
+        <a class="stamp stamp--coral" href="#self-host">Self-host it</a>
+      </div>
+      <div class="wordmark" aria-hidden="true"><span class="w-coral">TEAMHUB</span><span class="w-indigo">TEAMHUB</span><span class="w-violet">TEAMHUB</span></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>TeamHub is open source under the MIT License.</span>
+      <span>Screens show Northstar Studio, a fictional demo workspace.</span>
+      <a href="https://github.com/garbanv/teamhub">github.com/garbanv/teamhub</a>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      root.classList.add("js");
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Plates and the diagram print in as they enter the viewport.
+      const targets = document.querySelectorAll("[data-plate], [data-reveal], .hero");
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) { e.target.classList.add("is-printed"); io.unobserve(e.target); }
+        }
+      }, { threshold: 0.25 });
+      targets.forEach((t) => (reduce ? t.classList.add("is-printed") : io.observe(t)));
+
+      // Swap the image on a plate, re-printing it with the ink passes.
+      function reprint(plate, src, alt) {
+        const imgs = plate.querySelectorAll("img");
+        const main = plate.querySelector(".plate__img");
+        if (main.getAttribute("src") === src) return;
+        const pre = new Image();
+        pre.src = src;
+        plate.classList.remove("is-printed");
+        const swap = () => {
+          imgs.forEach((i) => i.setAttribute("src", src));
+          if (alt) main.alt = alt;
+          requestAnimationFrame(() => requestAnimationFrame(() => plate.classList.add("is-printed")));
+        };
+        (pre.decode ? pre.decode() : Promise.resolve()).then(() => setTimeout(swap, reduce ? 0 : 220), swap);
+      }
+
+      function bindSwitch(selector, attr, plate, srcFor, altFor) {
+        const buttons = document.querySelectorAll(selector);
+        buttons.forEach((b) => b.addEventListener("click", () => {
+          buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          reprint(plate, srcFor(b.dataset[attr]), altFor(b.dataset[attr]));
+        }));
+      }
+      const viewAlt = { list: "Website Refresh project in list view.", board: "Website Refresh project in board view.", timeline: "Website Refresh project in timeline view, tasks plotted by due date." };
+      bindSwitch("[data-view]", "view", document.getElementById("plan-plate"), (v) => `assets/screens/${v}-light.webp`, (v) => viewAlt[v]);
+      bindSwitch("[data-theme-shot]", "themeShot", document.getElementById("write-plate"), (t) => `assets/screens/doc-${t}.webp`, (t) => `The Team handbook doc page in the ${t} theme.`);
+
+      // The wordmark condenses as the hero scrolls away.
+      const marks = document.querySelectorAll(".wordmark");
+      if (!reduce) {
+        let ticking = false;
+        const onScroll = () => {
+          const y = Math.min(window.scrollY / 600, 1);
+          marks[0].style.setProperty("--wdth", String(100 - y * 36));
+          document.querySelector(".top").classList.toggle("is-stuck", window.scrollY > 8);
+          ticking = false;
+        };
+        addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+      }
+
+      // Keyboard shortcuts light up their keycaps.
+      const hint = document.querySelector(".key-hint");
+      const say = { k: "In TeamHub, <strong>⌘K</strong> opens the command palette.", c: "In TeamHub, <strong>C</strong> opens quick create for a new task.", n: "In TeamHub, <strong>⌥N</strong> creates a new docs page." };
+      function press(k) {
+        const el = document.querySelector(`.key[data-key="${k}"]`);
+        if (!el) return;
+        el.classList.add("is-down");
+        hint.innerHTML = say[k];
+        setTimeout(() => el.classList.remove("is-down"), 260);
+      }
+      addEventListener("keydown", (e) => {
+        if (e.target.closest("input, textarea, [contenteditable]")) return;
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); press("k"); }
+        else if (e.altKey && e.code === "KeyN") { e.preventDefault(); press("n"); }
+        else if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "c") press("c");
+      });
+      document.querySelectorAll(".key").forEach((el) => el.addEventListener("click", () => press(el.dataset.key)));
+
+      // Copy the install commands without the prompts or comments.
+      document.querySelectorAll("[data-copy]").forEach((btn) => btn.addEventListener("click", async () => {
+        const text = document.getElementById(btn.dataset.copy).innerText
+          .split("\n").map((l) => l.replace(/^\$\s*/, "").replace(/\s+#.*$/, "")).join("\n");
+        const label = btn.querySelector("span");
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.dataset.state = "done"; label.textContent = "Copied";
+        } catch {
+          label.textContent = "Select and copy";
+        }
+        setTimeout(() => { btn.dataset.state = ""; label.textContent = "Copy"; }, 2000);
+      }));
+    })();
+  </script>
+</body>
+</html>
