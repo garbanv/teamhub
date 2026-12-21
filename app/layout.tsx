@@ -6,14 +6,14 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Hub — A calmer place for team work",
-    template: "%s · Hub",
+    default: "TeamHub — A calmer place for team work",
+    template: "%s · TeamHub",
   },
   description:
-    "Hub is a fast, calm workspace for projects, tasks, docs, and team chat.",
-  applicationName: "Hub",
+    "TeamHub is a fast, calm workspace for projects, tasks, docs, and team chat.",
+  applicationName: "TeamHub",
   icons: { apple: "/icons/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "Hub", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "TeamHub", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

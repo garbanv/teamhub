@@ -41,7 +41,7 @@ export default async function PreferencesPage({
           </>
         }
         title="My preferences"
-        description="These only change how Hub looks and works for you."
+        description="These only change how TeamHub looks and works for you."
       />
 
       <div className="mt-6 space-y-5">
@@ -70,7 +70,7 @@ export default async function PreferencesPage({
         <Card>
           <CardHeader
             title="Push notifications"
-            description="Get a notification on your phone or computer, even when Hub isn't open. Turn it on for each device you use."
+            description="Get a notification on your phone or computer, even when TeamHub isn't open. Turn it on for each device you use."
           />
           <PushNotificationsSetting
             vapidPublicKey={getVapidPublicKey()}
@@ -84,7 +84,7 @@ export default async function PreferencesPage({
         <Card>
           <CardHeader
             title="Text size"
-            description="Make everything in Hub larger. Saved on this device."
+            description="Make everything in TeamHub larger. Saved on this device."
           />
           <TextSizeSetting />
         </Card>

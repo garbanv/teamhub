@@ -190,7 +190,7 @@ export function AuthShell({
           <Link
             href="/"
             className="lg:invisible"
-            aria-label="Hub home"
+            aria-label="TeamHub home"
           >
             <Logo />
           </Link>
@@ -202,7 +202,7 @@ export function AuthShell({
           <div className="w-full max-w-[22.25rem] animate-rise">{children}</div>
         </div>
         <div className="px-6 py-5 text-center text-[0.6562rem] text-muted-foreground/60">
-          © {new Date().getFullYear()} Hub · Calm software for busy teams
+          © {new Date().getFullYear()} TeamHub · Calm software for busy teams
         </div>
       </main>
     </div>

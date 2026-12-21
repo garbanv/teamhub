@@ -228,7 +228,7 @@ export function NotificationsMenu({
         )}
         <div className="border-t border-border/70 bg-muted/20 px-3.5 py-2">
           <p className="text-[0.625rem] text-muted-foreground/60">
-            Notifications are delivered inside Hub.
+            Notifications are delivered inside TeamHub.
           </p>
         </div>
       </DropdownMenuContent>

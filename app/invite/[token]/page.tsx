@@ -40,7 +40,7 @@ export default async function InvitePage({
             fresh invite.
           </p>
           <Button asChild variant="outline" className="mt-6">
-            <Link href={user ? "/" : "/login"}>Go to Hub</Link>
+            <Link href={user ? "/" : "/login"}>Go to TeamHub</Link>
           </Button>
         </div>
       </InviteFrame>
@@ -67,7 +67,7 @@ export default async function InvitePage({
         </h1>
         <p className="mt-2 max-w-sm text-[0.8125rem] leading-5 text-muted-foreground">
           {invitation.inviterName} invited you to collaborate on projects and
-          tasks in Hub.
+          tasks in TeamHub.
         </p>
 
         <div className="mt-6 w-full space-y-2.5 rounded-xl border border-border bg-card p-3.5 text-left">
@@ -165,7 +165,7 @@ function InviteFrame({ children }: { children: React.ReactNode }) {
       <div className="dot-grid pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_at_center,black,transparent_72%)]" />
       <div className="pointer-events-none absolute top-[-20%] left-1/2 size-[560px] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(99,102,241,0.12),transparent_66%)] blur-2xl" />
       <header className="relative z-10 flex items-center justify-between px-6 py-6 lg:px-10">
-        <Link href="/" aria-label="Hub home">
+        <Link href="/" aria-label="TeamHub home">
           <Logo />
         </Link>
         <span className="text-[0.6875rem] text-muted-foreground/60">
@@ -178,7 +178,7 @@ function InviteFrame({ children }: { children: React.ReactNode }) {
         </div>
       </main>
       <footer className="relative z-10 pb-6 text-center text-[0.6562rem] text-muted-foreground/50">
-        Hub · A calmer place for team work
+        TeamHub · A calmer place for team work
       </footer>
     </div>
   );

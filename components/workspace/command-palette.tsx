@@ -197,7 +197,7 @@ function CommandPalette({
       open={open}
       onOpenChange={onOpenChange}
       title="Command palette"
-      description="Search tasks, projects and docs, or jump anywhere in Hub."
+      description="Search tasks, projects and docs, or jump anywhere in TeamHub."
       commandProps={{ shouldFilter: false }}
     >
       <CommandInput

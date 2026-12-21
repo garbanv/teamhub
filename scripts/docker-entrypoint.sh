@@ -50,5 +50,5 @@ esac
 echo "Running database migrations..."
 node scripts/migrate.mjs
 
-echo "Starting Hub on ${HOSTNAME:-0.0.0.0}:${PORT:-3000}..."
+echo "Starting TeamHub on ${HOSTNAME:-0.0.0.0}:${PORT:-3000}..."
 exec node server.js

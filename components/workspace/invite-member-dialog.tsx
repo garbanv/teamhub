@@ -124,9 +124,9 @@ export function InviteMemberDialog({
 
   const mailto = result
     ? `mailto:${encodeURIComponent(result.email)}?subject=${encodeURIComponent(
-        `Join ${workspaceName} on Hub`,
+        `Join ${workspaceName} on TeamHub`,
       )}&body=${encodeURIComponent(
-        `You've been invited to join ${workspaceName} on Hub.\n\nAccept the invitation here:\n${result.url}\n\nThis link expires ${new Date(result.expiresAt).toLocaleDateString()}.`,
+        `You've been invited to join ${workspaceName} on TeamHub.\n\nAccept the invitation here:\n${result.url}\n\nThis link expires ${new Date(result.expiresAt).toLocaleDateString()}.`,
       )}`
     : "#";
 

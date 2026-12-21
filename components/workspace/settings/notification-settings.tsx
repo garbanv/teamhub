@@ -169,7 +169,7 @@ export function PushNotificationsSetting({
   if (!vapidPublicKey) {
     return (
       <p className="p-4 text-[0.75rem] text-muted-foreground sm:p-5">
-        Push notifications aren&apos;t set up on this Hub server yet. An admin
+        Push notifications aren&apos;t set up on this TeamHub server yet. An admin
         needs to add VAPID keys to the server configuration.
       </p>
     );
@@ -202,9 +202,9 @@ export function PushNotificationsSetting({
             {device === "off" &&
               "Allow notifications to get them on this device."}
             {device === "denied" &&
-              "Notifications are blocked for Hub in this browser. Allow them in the site settings, then reload."}
+              "Notifications are blocked for TeamHub in this browser. Allow them in the site settings, then reload."}
             {device === "needs-install" &&
-              "On iPhone and iPad, add Hub to your Home Screen first, then open it from there to turn on notifications."}
+              "On iPhone and iPad, add TeamHub to your Home Screen first, then open it from there to turn on notifications."}
             {device === "unsupported" &&
               "This browser doesn't support push notifications."}
           </p>
@@ -311,7 +311,7 @@ export function EmailNotificationsSetting({
   if (!emailConfigured) {
     return (
       <p className="p-4 text-[0.75rem] text-muted-foreground sm:p-5">
-        Email isn&apos;t set up on this Hub server yet. An admin needs to add
+        Email isn&apos;t set up on this TeamHub server yet. An admin needs to add
         SMTP settings to the server configuration.
       </p>
     );

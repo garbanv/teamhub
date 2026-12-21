@@ -17,7 +17,7 @@ export default function NotFound() {
         The page you&apos;re looking for doesn&apos;t exist or may have moved.
       </p>
       <Button asChild variant="outline" className="mt-6">
-        <Link href="/">Back to Hub</Link>
+        <Link href="/">Back to TeamHub</Link>
       </Button>
     </div>
   );

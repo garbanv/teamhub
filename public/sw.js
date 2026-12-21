@@ -1,4 +1,4 @@
-// Hub service worker: makes the app installable and shows an offline page.
+// TeamHub service worker: makes the app installable and shows an offline page.
 // It deliberately never caches pages, API responses or uploaded files, so
 // private workspace data is not stored on the device.
 const VERSION = "hub-v1";
@@ -81,7 +81,7 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Hub", {
+    self.registration.showNotification(data.title || "TeamHub", {
       body: data.body || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",

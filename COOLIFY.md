@@ -1,6 +1,6 @@
-# Deploying Hub with Coolify
+# Deploying TeamHub with Coolify
 
-Hub runs as a normal Dockerfile application in Coolify, with a separate Coolify-managed PostgreSQL database. Coolify provides the domain, HTTPS certificate, reverse proxy, deployments, and database backups. **Do not use `docker-compose.prod.yml` or the bundled Caddy profile for a Coolify deployment.**
+TeamHub runs as a normal Dockerfile application in Coolify, with a separate Coolify-managed PostgreSQL database. Coolify provides the domain, HTTPS certificate, reverse proxy, deployments, and database backups. **Do not use `docker-compose.prod.yml` or the bundled Caddy profile for a Coolify deployment.**
 
 ```
 Internet
@@ -17,11 +17,11 @@ Coolify PostgreSQL resource
 In the same Coolify project, environment, server, and destination network as the app:
 
 1. **New Resource → PostgreSQL**.
-2. Choose **PostgreSQL 17** (recommended; Hub is tested against 17) or the default PostgreSQL version.
+2. Choose **PostgreSQL 17** (recommended; TeamHub is tested against 17) or the default PostgreSQL version.
 3. Start the database and wait until it is healthy.
 4. Open **General** and copy the **Postgres URL (internal)**.
 
-Keep the database private. Hub does not need a public TCP proxy for PostgreSQL.
+Keep the database private. TeamHub does not need a public TCP proxy for PostgreSQL.
 
 The internal URL looks like:
 
@@ -31,7 +31,7 @@ postgres://postgres:password@<database-container>:5432/postgres
 
 ## 2. Create the application
 
-1. **New Resource → Application** and connect the Git repository containing Hub.
+1. **New Resource → Application** and connect the Git repository containing TeamHub.
 2. Set **Build Pack** / **Build strategy** to **Dockerfile**.
 3. Set:
 
@@ -61,7 +61,7 @@ The endpoint checks the database as well, so Coolify only marks a deployment hea
 
 ## 3. Add environment variables
 
-Add these under **Environment Variables**. Set **Build time** to **Not available during build** for every variable below; Hub reads them at runtime. The Dockerfile intentionally uses build-only placeholders so no production secrets need to enter the image build.
+Add these under **Environment Variables**. Set **Build time** to **Not available during build** for every variable below; TeamHub reads them at runtime. The Dockerfile intentionally uses build-only placeholders so no production secrets need to enter the image build.
 
 | Variable | Value | Required |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ Add these under **Environment Variables**. Set **Build time** to **Not available
 | `SMTP_PORT` | `587` (or `465` for implicit TLS) | For email |
 | `SMTP_SECURE` | `true`/`false`; port 465 is detected automatically | No |
 | `SMTP_USERNAME` (or `SMTP_USER`), `SMTP_PASSWORD` | SMTP credentials | For email |
-| `SMTP_FROM` | Verified sender, e.g. `Hub <notifications@yourdomain.com>` | For email |
+| `SMTP_FROM` | Verified sender, e.g. `TeamHub <notifications@yourdomain.com>` | For email |
 | `SMTP_REPLY_TO` | Optional Reply-To address | No |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web push key pair from `npx web-push generate-vapid-keys` (runtime-only) | For push |
 | `VAPID_SUBJECT` | Push contact, e.g. `mailto:admin@yourdomain.com` | For push |
@@ -107,7 +107,7 @@ Running database migrations...
   → applying 002_docs.sql
   → applying 003_email_outbox.sql
 Applied 3 migrations.
-Starting Hub on 0.0.0.0:3000...
+Starting TeamHub on 0.0.0.0:3000...
 ✓ Ready
 ```
 
@@ -118,13 +118,13 @@ curl -fsS https://hub.yourdomain.com/api/health
 # {"status":"ok"}
 ```
 
-Open `https://hub.yourdomain.com/signup` and create the owner account. The production database is empty; Hub does not seed the demo workspace or demo users.
+Open `https://hub.yourdomain.com/signup` and create the owner account. The production database is empty; TeamHub does not seed the demo workspace or demo users.
 
 ## 5. No persistent app volume is needed
 
-By default Hub stores uploaded images and attachments in PostgreSQL, so the only persistent data is the Coolify PostgreSQL volume. Do not add a persistent storage mount to the app container.
+By default TeamHub stores uploaded images and attachments in PostgreSQL, so the only persistent data is the Coolify PostgreSQL volume. Do not add a persistent storage mount to the app container.
 
-To keep uploads out of the database, create a **private** bucket in any S3-compatible provider (for example a DigitalOcean Space), create an access key for it, and set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` on the app (lock the secret). Redeploy. New uploads then go to the bucket; files already in PostgreSQL keep working. Files are served through Hub, so the bucket does not need to be public. Include the bucket in your backups.
+To keep uploads out of the database, create a **private** bucket in any S3-compatible provider (for example a DigitalOcean Space), create an access key for it, and set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` on the app (lock the secret). Redeploy. New uploads then go to the bucket; files already in PostgreSQL keep working. Files are served through TeamHub, so the bucket does not need to be public. Include the bucket in your backups.
 
 ## 6. Backups
 

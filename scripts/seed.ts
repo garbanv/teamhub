@@ -15,22 +15,22 @@ const PASSWORD = "hubdemo123";
 const people = [
   {
     name: "Alex Morgan",
-    email: "demo@hub.so",
+    email: "demo@example.com",
     role: "owner" as const,
   },
   {
     name: "Priya Shah",
-    email: "priya@hub.so",
+    email: "priya@example.com",
     role: "admin" as const,
   },
   {
     name: "Jonas Weber",
-    email: "jonas@hub.so",
+    email: "jonas@example.com",
     role: "member" as const,
   },
   {
     name: "Maya Chen",
-    email: "maya@hub.so",
+    email: "maya@example.com",
     role: "member" as const,
   },
 ];
@@ -43,7 +43,7 @@ const projects = [
       "A calmer, faster marketing site for the next chapter of Northstar.",
     color: "#6366f1",
     icon: "globe",
-    leadEmail: "demo@hub.so",
+    leadEmail: "demo@example.com",
   },
   {
     name: "Mobile App",
@@ -52,7 +52,7 @@ const projects = [
       "Bring the Northstar experience to iOS and Android, starting with the essentials.",
     color: "#f97316",
     icon: "smartphone",
-    leadEmail: "priya@hub.so",
+    leadEmail: "priya@example.com",
   },
 ];
 
@@ -328,7 +328,7 @@ async function seed() {
   let workspace = existing.rows[0];
 
   if (!workspace) {
-    const ownerId = memberIds.get("demo@hub.so")!;
+    const ownerId = memberIds.get("demo@example.com")!;
     workspace = await withTransaction(async (client) => {
       const workspaceResult = await client.query<{
         id: string;
@@ -360,7 +360,7 @@ async function seed() {
     );
   }
 
-  const ownerId = memberIds.get("demo@hub.so")!;
+  const ownerId = memberIds.get("demo@example.com")!;
 
   for (const project of projects) {
     const existingProject = await query<{ id: string }>(
@@ -425,7 +425,7 @@ async function seed() {
       project: "WEB",
       title: "Audit the current site and collect analytics",
       status: "Done",
-      assignee: "priya@hub.so",
+      assignee: "priya@example.com",
       priority: "medium",
       due: -6,
       label: "Research",
@@ -436,7 +436,7 @@ async function seed() {
       project: "WEB",
       title: "Write the new homepage copy",
       status: "In Progress",
-      assignee: "demo@hub.so",
+      assignee: "demo@example.com",
       priority: "high",
       due: 2,
       label: "Marketing",
@@ -447,7 +447,7 @@ async function seed() {
       project: "WEB",
       title: "Design the refreshed navigation",
       status: "In Progress",
-      assignee: "maya@hub.so",
+      assignee: "maya@example.com",
       priority: "high",
       due: 3,
       label: "Design",
@@ -458,7 +458,7 @@ async function seed() {
       project: "WEB",
       title: "Final QA of the pricing page",
       status: "In Review",
-      assignee: "maya@hub.so",
+      assignee: "maya@example.com",
       priority: "high",
       due: 1,
       label: "Bug",
@@ -469,7 +469,7 @@ async function seed() {
       project: "WEB",
       title: "Build responsive marketing pages",
       status: "Todo",
-      assignee: "jonas@hub.so",
+      assignee: "jonas@example.com",
       priority: "medium",
       due: 7,
       label: "Feature",
@@ -480,7 +480,7 @@ async function seed() {
       project: "WEB",
       title: "Set up analytics events for launch",
       status: "Todo",
-      assignee: "priya@hub.so",
+      assignee: "priya@example.com",
       priority: "low",
       due: 9,
       label: "Ops",
@@ -491,7 +491,7 @@ async function seed() {
       project: "WEB",
       title: "Prepare launch announcement",
       status: "Backlog",
-      assignee: "demo@hub.so",
+      assignee: "demo@example.com",
       priority: "low",
       due: 14,
       label: "Marketing",
@@ -502,7 +502,7 @@ async function seed() {
       project: "APP",
       title: "Define the v1 app scope",
       status: "Done",
-      assignee: "priya@hub.so",
+      assignee: "priya@example.com",
       priority: "high",
       due: -10,
       label: "Research",
@@ -513,7 +513,7 @@ async function seed() {
       project: "APP",
       title: "Design onboarding screens",
       status: "In Progress",
-      assignee: "maya@hub.so",
+      assignee: "maya@example.com",
       priority: "high",
       due: 2,
       label: "Design",
@@ -524,7 +524,7 @@ async function seed() {
       project: "APP",
       title: "Build authentication flow",
       status: "Todo",
-      assignee: "jonas@hub.so",
+      assignee: "jonas@example.com",
       priority: "urgent",
       due: 5,
       label: "Feature",
@@ -535,7 +535,7 @@ async function seed() {
       project: "APP",
       title: "Set up push notifications",
       status: "Backlog",
-      assignee: "demo@hub.so",
+      assignee: "demo@example.com",
       priority: "medium",
       due: 12,
       label: "Feature",
@@ -546,7 +546,7 @@ async function seed() {
       project: "APP",
       title: "App store launch checklist",
       status: "Backlog",
-      assignee: "priya@hub.so",
+      assignee: "priya@example.com",
       priority: "low",
       due: 20,
       label: "Marketing",
@@ -602,7 +602,7 @@ async function seed() {
           parentTaskId: parentId,
           title: "Desktop navigation exploration",
           statusId: statusIds.get("Done") ?? null,
-          assigneeIds: memberIds.get("maya@hub.so") ? [memberIds.get("maya@hub.so")!] : [],
+          assigneeIds: memberIds.get("maya@example.com") ? [memberIds.get("maya@example.com")!] : [],
           priority: "medium",
           dueDate: dateFromOffset(1),
           labelIds: labels.get("Design") ? [labels.get("Design")!] : [],
@@ -614,7 +614,7 @@ async function seed() {
           parentTaskId: parentId,
           title: "Mobile navigation states",
           statusId: statusIds.get("Todo") ?? null,
-          assigneeIds: memberIds.get("maya@hub.so") ? [memberIds.get("maya@hub.so")!] : [],
+          assigneeIds: memberIds.get("maya@example.com") ? [memberIds.get("maya@example.com")!] : [],
           priority: "medium",
           dueDate: dateFromOffset(2),
           labelIds: labels.get("Design") ? [labels.get("Design")!] : [],

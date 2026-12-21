@@ -35,7 +35,7 @@ function readConfig(): EmailConfig | null {
   }
 
   const port = Number.parseInt(process.env.SMTP_PORT ?? "587", 10);
-  // Accept both names: SMTP_USER/SMTP_PASSWORD are Hub-native, while
+  // Accept both names: SMTP_USER/SMTP_PASSWORD are TeamHub-native, while
   // SMTP_USERNAME/SMTP_PASS are common in existing Nodemailer configs.
   const user =
     process.env.SMTP_USERNAME?.trim() ||

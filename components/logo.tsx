@@ -41,7 +41,7 @@ export function Logo({
       <HubMark />
       {showWordmark && (
         <span className="text-[0.9375rem] font-semibold tracking-[-0.02em]">
-          Hub
+          TeamHub
         </span>
       )}
     </span>

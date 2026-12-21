@@ -50,7 +50,7 @@ function layout(input: {
             <tr>
               <td style="padding:22px 26px 0;">
                 <span style="display:inline-block;width:24px;height:24px;border-radius:7px;background:#5b57e0;color:#ffffff;font-size:13px;font-weight:700;line-height:24px;text-align:center;">H</span>
-                <span style="margin-left:8px;color:#18181b;font-size:13px;font-weight:650;vertical-align:middle;">Hub</span>
+                <span style="margin-left:8px;color:#18181b;font-size:13px;font-weight:650;vertical-align:middle;">TeamHub</span>
               </td>
             </tr>
             <tr>
@@ -64,7 +64,7 @@ function layout(input: {
               </td>
             </tr>
           </table>
-          <p style="margin:16px 0 0;color:#a1a1aa;font-size:10px;">Sent by Hub</p>
+          <p style="margin:16px 0 0;color:#a1a1aa;font-size:10px;">Sent by TeamHub</p>
         </td>
       </tr>
     </table>
@@ -84,8 +84,8 @@ export function buildInviteEmail(input: {
   }).format(new Date(input.expiresAt));
 
   return {
-    subject: safeSubject(`Join ${input.workspaceName} on Hub`),
-    text: `${input.inviterName} invited you to join ${input.workspaceName} on Hub.
+    subject: safeSubject(`Join ${input.workspaceName} on TeamHub`),
+    text: `${input.inviterName} invited you to join ${input.workspaceName} on TeamHub.
 
 Accept the invitation:
 ${input.inviteUrl}
@@ -96,8 +96,8 @@ If you weren't expecting this invitation, you can ignore this email.`,
     html: layout({
       preview: `${input.inviterName} invited you to ${input.workspaceName}`,
       heading: `Join ${input.workspaceName}`,
-      intro: `${input.inviterName} invited you to collaborate on Hub.`,
-      body: "Hub is a calm workspace for projects, tasks, docs, and the conversations around them.",
+      intro: `${input.inviterName} invited you to collaborate on TeamHub.`,
+      body: "TeamHub is a calm workspace for projects, tasks, docs, and the conversations around them.",
       ctaLabel: "Accept invitation",
       ctaUrl: input.inviteUrl,
       footnote: `This private link expires ${escapeHtml(expires)} and can only be used once. If you weren't expecting this invitation, you can ignore this email.`,
@@ -124,18 +124,18 @@ export function buildNotificationEmail(input: {
 
 ${input.body ?? ""}
 
-Open Hub:
+Open TeamHub:
 ${destination}
 
-You are receiving this because of your email settings in Hub (${input.workspaceName}). Change them any time under My preferences.`,
+You are receiving this because of your email settings in TeamHub (${input.workspaceName}). Change them any time under My preferences.`,
     html: layout({
       preview: input.title,
       heading: input.title,
       intro: `Hi ${input.recipientName}, there's something new in ${input.workspaceName}.`,
       body: input.body ? escapeHtml(input.body) : undefined,
-      ctaLabel: "Open in Hub",
+      ctaLabel: "Open in TeamHub",
       ctaUrl: destination,
-      footnote: `You are receiving this because of your email settings in Hub (${escapeHtml(input.workspaceName)}). Change them any time under My preferences.`,
+      footnote: `You are receiving this because of your email settings in TeamHub (${escapeHtml(input.workspaceName)}). Change them any time under My preferences.`,
     }),
   };
 }

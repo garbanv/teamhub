@@ -181,5 +181,5 @@ function pageTitle(
     return section === "settings" ? `${name} settings` : name;
   }
 
-  return "Hub";
+  return "TeamHub";
 }

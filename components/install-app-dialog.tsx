@@ -22,9 +22,9 @@ export function InstallAppDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Install Hub</DialogTitle>
+          <DialogTitle>Install TeamHub</DialogTitle>
           <DialogDescription>
-            Add Hub to your Home Screen to open it like an app.
+            Add TeamHub to your Home Screen to open it like an app.
           </DialogDescription>
         </DialogHeader>
         <ol className="flex flex-col gap-3 text-[0.8125rem]">

@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { PasswordInput } from "./password-input";
 
-const DEMO_EMAIL = "demo@hub.so";
+const DEMO_EMAIL = "demo@example.com";
 const DEMO_PASSWORD = "hubdemo123";
 
 export function LoginForm({ next }: { next?: string | null }) {
@@ -70,7 +70,7 @@ export function LoginForm({ next }: { next?: string | null }) {
           Welcome back
         </p>
         <h1 className="text-[1.6875rem] font-semibold tracking-[-0.03em]">
-          Sign in to Hub
+          Sign in to TeamHub
         </h1>
         <p className="mt-2 text-[0.8125rem] leading-5 text-muted-foreground">
           Pick up where your team left off.
@@ -151,7 +151,7 @@ export function LoginForm({ next }: { next?: string | null }) {
       </Button>
 
       <p className="mt-8 text-center text-[0.7812rem] text-muted-foreground">
-        New to Hub?{" "}
+        New to TeamHub?{" "}
         <Link
           href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"}
           className="font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"

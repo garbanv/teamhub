@@ -32,7 +32,7 @@ const trustedOrigins = Array.from(
 );
 
 export const auth = betterAuth({
-  appName: "Hub",
+  appName: "TeamHub",
   baseURL,
   secret,
   database: pool,

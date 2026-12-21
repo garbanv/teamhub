@@ -293,7 +293,7 @@ export function SidebarContent({
         <div className="mt-1 flex items-center justify-between px-2">
           <span className="flex items-center gap-1 text-[0.5938rem] text-muted-foreground/40">
             <Hash className="size-2.5" />
-            Hub
+            TeamHub
           </span>
           <span className="text-[0.5625rem] text-muted-foreground/30">v0.1</span>
         </div>

@@ -1,12 +1,12 @@
-# Hub
+# TeamHub
 
-A calm, keyboard-friendly team workspace inspired by [Linear](https://linear.app/), [Notion](https://www.notion.so/), and [Orbit](https://orbit.so/). Hub is built as a modular Next.js application, with the Docs area now live alongside Projects, Tasks, and collaboration.
+A calm, keyboard-friendly team workspace inspired by [Linear](https://linear.app/), [Notion](https://www.notion.so/), and [Orbit](https://orbit.so/). TeamHub is built as a modular Next.js application, with the Docs area now live alongside Projects, Tasks, and collaboration.
 
-> **Build status:** Hub’s five core workspace phases are complete. The new Docs module is at **phase 1 of 5**: nested pages, the block editor, uploads, autosave, and a draggable sidebar page tree are ready for review. Teamspaces, favorites, permissions, live co-editing, task embeds, history, and docs search follow.
+> **Status:** early release. The core workspace (projects, tasks, views, comments, notifications), Docs, and Whiteboards are usable; see the roadmaps below for what is still planned.
 
-![Hub docs editor](docs/hub-docs.png)
+![TeamHub docs editor](docs/hub-docs.png)
 
-## What's in so far
+## Features
 
 ### Foundation
 
@@ -159,7 +159,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### Test email locally
 
-Hub can send real SMTP email. For local testing, start the bundled Mailpit catcher:
+TeamHub can send real SMTP email. For local testing, start the bundled Mailpit catcher:
 
 ```bash
 docker compose --profile mail up -d
@@ -171,7 +171,7 @@ Add these to `.env.local`:
 SMTP_HOST=127.0.0.1
 SMTP_PORT=1025
 SMTP_SECURE=false
-SMTP_FROM="Hub <hub@local.test>"
+SMTP_FROM="TeamHub <hub@local.test>"
 ```
 
 Restart `pnpm dev`, turn on an email switch in **My preferences**, then open [http://localhost:8025](http://localhost:8025) to inspect delivered messages. Invitations are sent immediately; task notification emails are queued and delivered by the in-process worker within about 15 seconds.
@@ -214,13 +214,13 @@ Put the keys in `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, and a `mailto:` or `
 - Everyone opts in on **My preferences → Push notifications**: one switch per event, and **Enable on this device** for each browser or phone.
 - Events (the same as email): a task is created with you as an assignee (any priority), and a new comment on a task you're assigned to. Your own actions never notify you.
 - Push is sent after the change is saved; a failed push never affects the task or comment. Subscriptions the browser has dropped are removed automatically.
-- On iPhone and iPad, push works only after adding Hub to the Home Screen (iOS 16.4+). Push needs HTTPS in production; `localhost` works in development.
+- On iPhone and iPad, push works only after adding TeamHub to the Home Screen (iOS 16.4+). Push needs HTTPS in production; `localhost` works in development.
 
 ## Production deployment
 
 > **Using Coolify?** Follow the dedicated [COOLIFY.md](COOLIFY.md) guide. It uses the Dockerfile as a Coolify application plus a separate Coolify PostgreSQL resource; Coolify handles HTTPS, so the bundled Compose/Caddy stack is not used.
 
-For a plain VPS without Coolify, Hub ships with a production Docker image and Compose stack. On a new database, the app applies migrations automatically at startup, then serves the app. **No demo data is seeded in production** — the first account creates its own workspace.
+For a plain VPS without Coolify, TeamHub ships with a production Docker image and Compose stack. On a new database, the app applies migrations automatically at startup, then serves the app. **No demo data is seeded in production** — the first account creates its own workspace.
 
 ### What is included
 
@@ -349,10 +349,10 @@ curl -fsS https://hub.example.com/api/health
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Owner | `demo@hub.so` | `hubdemo123` |
-| Admin | `priya@hub.so` | `hubdemo123` |
-| Member | `jonas@hub.so` | `hubdemo123` |
-| Member | `maya@hub.so` | `hubdemo123` |
+| Owner | `demo@example.com` | `hubdemo123` |
+| Admin | `priya@example.com` | `hubdemo123` |
+| Member | `jonas@example.com` | `hubdemo123` |
+| Member | `maya@example.com` | `hubdemo123` |
 
 The login screen also has an **Explore the demo workspace** shortcut. Seeded workspace: **Northstar Studio** (`/w/northstar`).
 
@@ -369,7 +369,7 @@ From any workspace page:
 
 1. Press **`C`**, or click **New task** in the top bar.
 2. Enter a title, choose the project, and optionally set an assignee, priority, and due date.
-3. Press **Create task**. Hub opens the task, where you can add a rich description, labels, subtasks, and related tasks.
+3. Press **Create task**. TeamHub opens the task, where you can add a rich description, labels, subtasks, and related tasks.
 
 You can also use **New task** inside a project page, where the project picker is pre-filled.
 
@@ -406,7 +406,7 @@ After `db:reset`, run `pnpm db:migrate && pnpm db:seed`. Production deploys do n
 | `SMTP_SECURE` | No | Set to `true` for implicit TLS on non-465 ports |
 | `SMTP_LOCAL_ADDRESS` | No | Outgoing bind address (defaults to `0.0.0.0`) |
 | `SMTP_USER` / `SMTP_USERNAME`, `SMTP_PASSWORD` | No | SMTP authentication credentials (`SMTP_USERNAME` is the Gmail-friendly alias) |
-| `SMTP_FROM` | With SMTP | Verified sender, e.g. `Hub <notifications@example.com>` |
+| `SMTP_FROM` | With SMTP | Verified sender, e.g. `TeamHub <notifications@example.com>` |
 | `SMTP_REPLY_TO` | No | Optional Reply-To address |
 | `VAPID_PUBLIC_KEY` | No | Web push public key; enables push notifications with `VAPID_PRIVATE_KEY` |
 | `VAPID_PRIVATE_KEY` | With push | Web push private key |
@@ -581,20 +581,10 @@ The migration runner tracks applied files in `_hub_migrations`.
 4. **Task embeds & linked docs** — `#` task cards and doc links on tasks/projects
 5. **History & search** — page versions, restore, global docs search, Markdown import
 
-## Review checkpoint
+## Contributing
 
-Hub's five core build phases are complete, and Docs phase 1 is ready for review. Suggested checks:
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security vulnerability, see [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
-1. Open a task, add a comment, type `@`, and mention a teammate.
-2. Open the **Activity** tab to confirm the comment and task changes are recorded.
-3. Use **Follow/Following** to change the task's follower state.
-4. Sign in as the mentioned teammate, open the bell, and confirm the notification deep-links to the task.
-5. Assign a task to another member and confirm they receive an assignment notification.
-6. Comment on or update a task followed by another member and confirm they receive the follower notification.
-7. Mark notifications as read and confirm the unread badge clears.
-8. Open **Docs**, create a page with **⌥N**, and rename it.
-9. Drag a page by its handle to nest and reorder; use the slash menu to add a table, checklist, image, and file.
-10. Edit content, reload, and confirm autosave persisted. Set an emoji and cover image.
-11. Delete a page from its row menu or page header and confirm nested pages are called out.
+## License
 
-Docs phase 1 is complete. The next review checkpoint is teamspaces, favorites, and page permissions.
+TeamHub is released under the [MIT License](LICENSE).
