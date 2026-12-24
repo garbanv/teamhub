@@ -2,7 +2,13 @@ import { sendNotification, WebPushError } from "web-push";
 
 import { query } from "./db";
 
-export type PushEvent = "assigned" | "comment";
+export type PushEvent = "assigned" | "comment" | "mention";
+
+const preferenceColumns: Record<PushEvent, string> = {
+  assigned: "push_on_assigned",
+  comment: "push_on_comment",
+  mention: "push_on_mention",
+};
 
 export type PushSubscriptionInput = {
   endpoint: string;
@@ -66,23 +72,25 @@ export async function deletePushSubscription(userId: string, endpoint: string) {
   );
 }
 
+/** Returns the user IDs that have this event on and a device to send to. */
 async function sendToUsers(
   userIds: string[],
   event: PushEvent,
   payload: PushPayload,
-) {
+): Promise<string[]> {
   const details = vapidDetails();
-  if (!details || userIds.length === 0) return;
+  if (!details || userIds.length === 0) return [];
 
-  const column = event === "assigned" ? "push_on_assigned" : "push_on_comment";
+  const column = preferenceColumns[event];
   const { rows } = await query<{
     id: string;
+    userId: string;
     endpoint: string;
     p256dh: string;
     auth: string;
   }>(
     `
-      select s.id, s.endpoint, s.p256dh, s.auth
+      select s.id, s.user_id as "userId", s.endpoint, s.p256dh, s.auth
       from push_subscriptions s
       join user_preferences up on up.user_id = s.user_id
       where s.user_id = any($1::text[]) and up.${column}
@@ -116,6 +124,7 @@ async function sendToUsers(
       }
     }),
   );
+  return rows.map((row) => row.userId);
 }
 
 /**
@@ -131,6 +140,29 @@ export function queuePush(
   void sendToUsers(userIds, event, payload).catch((error) =>
     console.error("[push]", error),
   );
+}
+
+/**
+ * Push a new comment: mentioned people get the mention, and assignees who were
+ * not already told about the mention get the comment. Nobody gets both.
+ */
+export function queueCommentPush(input: {
+  mentionIds: string[];
+  assigneeIds: string[];
+  mention: PushPayload;
+  comment: PushPayload;
+}) {
+  if (!vapidDetails()) return;
+  void (async () => {
+    const mentioned = new Set(
+      await sendToUsers(input.mentionIds, "mention", input.mention),
+    );
+    await sendToUsers(
+      input.assigneeIds.filter((id) => !mentioned.has(id)),
+      "comment",
+      input.comment,
+    );
+  })().catch((error) => console.error("[push]", error));
 }
 
 export async function getTaskPushContext(taskId: string) {

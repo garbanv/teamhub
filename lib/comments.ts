@@ -1,7 +1,7 @@
 import { logTaskActivity } from "./activity";
 import { query, withTransaction } from "./db";
 import { enqueuePreferenceEmails } from "./email-outbox";
-import { getTaskPushContext, queuePush } from "./push";
+import { getTaskPushContext, queueCommentPush } from "./push";
 import { AppError } from "./errors";
 import {
   addTaskFollower,
@@ -196,6 +196,16 @@ export async function createTaskComment(input: {
       excludeUserIds: mentionIds,
     });
 
+    const mentionEmailed = await enqueuePreferenceEmails(client, {
+      workspaceId: input.workspaceId,
+      userIds: mentionIds.filter((userId) => userId !== input.actorId),
+      event: "mention",
+      title: `${actorName} mentioned you on ${taskRow.identifier}`,
+      body: `${taskRow.title} · ${excerpt}`,
+      taskId: input.taskId,
+    });
+
+    // Assignees already emailed about the mention don't need a second email.
     const assignees = await client.query<{ userId: string }>(
       "select user_id as \"userId\" from task_assignees where task_id = $1",
       [input.taskId],
@@ -204,7 +214,10 @@ export async function createTaskComment(input: {
       workspaceId: input.workspaceId,
       userIds: assignees.rows
         .map((row) => row.userId)
-        .filter((userId) => userId !== input.actorId),
+        .filter(
+          (userId) =>
+            userId !== input.actorId && !mentionEmailed.includes(userId),
+        ),
       event: "comment",
       title: `${actorName} commented on ${taskRow.identifier}`,
       body: `${taskRow.title} · ${excerpt}`,
@@ -223,16 +236,23 @@ export async function createTaskComment(input: {
 
   const context = await getTaskPushContext(input.taskId);
   if (context) {
-    queuePush(
-      context.assigneeIds.filter((id) => id !== input.actorId),
-      "comment",
-      {
-        title: `${comment.authorName} commented on ${context.identifier}`,
-        body: `${context.title} · ${comment.bodyText.replace(/\s+/g, " ").slice(0, 140)}`,
-        url: `/w/${context.workspaceSlug}/tasks/${input.taskId}`,
-        tag: `comment-${comment.id}`,
+    const payload = {
+      body: `${context.title} · ${comment.bodyText.replace(/\s+/g, " ").slice(0, 140)}`,
+      url: `/w/${context.workspaceSlug}/tasks/${input.taskId}`,
+      tag: `comment-${comment.id}`,
+    };
+    queueCommentPush({
+      mentionIds: mentionIds.filter((id) => id !== input.actorId),
+      assigneeIds: context.assigneeIds.filter((id) => id !== input.actorId),
+      mention: {
+        ...payload,
+        title: `${comment.authorName} mentioned you on ${context.identifier}`,
       },
-    );
+      comment: {
+        ...payload,
+        title: `${comment.authorName} commented on ${context.identifier}`,
+      },
+    });
   }
 
   return comment;

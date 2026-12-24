@@ -49,8 +49,8 @@ A calm, keyboard-friendly team workspace inspired by [Linear](https://linear.app
 - Comments with an `@` mention picker, highlighted mentions, and mention notifications.
 - Per-task activity feed covering creation, title, description, status, assignee, priority, due date, labels, related links, and comments.
 - Follow/unfollow a task. Creators and assignees follow automatically, and mentioned teammates are added as followers.
-- In-app notifications for assignments, mentions, and changes or comments on followed **urgent** tasks, with unread counts and mark-as-read controls. Bell notifications are only created when the task priority is **Urgent**.
-- Opt-in email and push notifications, chosen per person in **My preferences**: a task is created and assigned to you, or someone comments on a task you're assigned to. Any priority; off by default.
+- In-app notifications for mentions on any task, and for assignments, changes, and comments on followed **urgent** tasks, with unread counts and mark-as-read controls.
+- Opt-in email and push notifications, chosen per person in **My preferences**: a task is created and assigned to you, someone comments on a task you're assigned to, or someone mentions you in a comment. Any priority; off by default.
 - Optional transactional email for invitations, assignments, mentions, and comments, delivered through Nodemailer and a durable outbox worker.
 
 ### Whiteboards
@@ -194,9 +194,9 @@ SMTP_FROM="Your Name <you@gmail.com>"
 `SMTP_USER` and `SMTP_PASS` are also accepted as aliases. The sender in `SMTP_FROM` must be the Gmail address or a verified Gmail “Send mail as” alias. A Gmail `535` response means the username/password pair was rejected — regenerate the App Password and make sure 2-Step Verification is enabled.
 
 - **Invitations** send immediately. If SMTP is unavailable, the invite still exists and the dialog keeps the copyable link.
-- **Task notification emails are opt-in.** Each person chooses in **My preferences → Email notifications**: a task is created and assigned to them, and/or someone comments on a task they're assigned to. They apply to any priority, are off by default, and never fire for your own actions.
+- **Task notification emails are opt-in.** Each person chooses in **My preferences → Email notifications**: a task is created and assigned to them, someone comments on a task they're assigned to, and/or someone mentions them in a comment (assigned or not). An assignee who is mentioned gets one email, not two. They apply to any priority, are off by default, and never fire for your own actions.
 - Emails are queued in the same PostgreSQL transaction as the task or comment. A worker inside the app delivers pending messages every 15 seconds, retries transient failures up to five times, and recovers stale claims after a crash.
-- The in-app bell is separate and still only covers **Urgent** tasks.
+- The in-app bell is separate: mentions always appear there, and everything else only for **Urgent** tasks.
 - The worker is part of the app process, so no separate worker container or cron job is required. Multiple app replicas are safe: `FOR UPDATE SKIP LOCKED` prevents duplicate claims.
 - Emails contain task/workspace deep links built from `BETTER_AUTH_URL`. Set it to the public URL.
 - A failed notification email never rolls back the underlying task, comment, or notification.
@@ -212,7 +212,7 @@ npx web-push generate-vapid-keys
 Put the keys in `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`, and a `mailto:` or `https:` contact in `VAPID_SUBJECT`. They are read at runtime, so no rebuild is needed.
 
 - Everyone opts in on **My preferences → Push notifications**: one switch per event, and **Enable on this device** for each browser or phone.
-- Events (the same as email): a task is created with you as an assignee (any priority), and a new comment on a task you're assigned to. Your own actions never notify you.
+- Events (the same as email): a task is created with you as an assignee (any priority), a new comment on a task you're assigned to, and a comment that mentions you. Your own actions never notify you.
 - Push is sent after the change is saved; a failed push never affects the task or comment. Subscriptions the browser has dropped are removed automatically.
 - On iPhone and iPad, push works only after adding TeamHub to the Home Screen (iOS 16.4+). Push needs HTTPS in production; `localhost` works in development.
 
@@ -512,10 +512,10 @@ The last owner cannot be demoted or removed.
 ### Comments, activity & notifications
 
 - Comments live on the task page and support @mention autocomplete with inline mention highlighting.
-- Mentioned teammates receive a notification and automatically follow the task.
+- Mentioned teammates always receive a bell notification, whatever the task priority, and automatically follow the task. Email and push for mentions follow their preferences.
 - The activity tab describes every meaningful change, including title, description, status, assignee, priority, due date, labels, related links, and comments.
 - Users can follow or unfollow a task. New tasks are followed by their creator; assignments and mentions add followers.
-- Notifications are created for assignments, mentions, comments, and updates on tasks a user follows. The bell menu shows unread counts, links directly to the task, supports mark-all-read, and updates when a notification is opened.
+- Bell notifications are created for mentions on any task, and for assignments, comments, and updates on **urgent** tasks a user follows. The bell menu shows unread counts, links directly to the task, supports mark-all-read, and updates when a notification is opened.
 
 ![Notifications](docs/hub-notifications.png)
 

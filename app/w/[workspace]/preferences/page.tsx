@@ -63,6 +63,7 @@ export default async function PreferencesPage({
             initialValue={{
               emailOnAssigned: preferences.emailOnAssigned,
               emailOnComment: preferences.emailOnComment,
+              emailOnMention: preferences.emailOnMention,
             }}
           />
         </Card>
@@ -77,6 +78,7 @@ export default async function PreferencesPage({
             initialValue={{
               pushOnAssigned: preferences.pushOnAssigned,
               pushOnComment: preferences.pushOnComment,
+              pushOnMention: preferences.pushOnMention,
             }}
           />
         </Card>

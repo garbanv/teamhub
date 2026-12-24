@@ -15,7 +15,11 @@ type DeviceState =
   | "off"
   | "on";
 
-type Toggles = { pushOnAssigned: boolean; pushOnComment: boolean };
+type Toggles = {
+  pushOnAssigned: boolean;
+  pushOnComment: boolean;
+  pushOnMention: boolean;
+};
 
 const swUrl =
   process.env.NODE_ENV === "production" ? "/sw.js" : "/sw.js?dev=1";
@@ -114,8 +118,12 @@ export function PushNotificationsSetting({
       }
 
       // Turning on a device with every event switched off would do nothing.
-      if (!toggles.pushOnAssigned && !toggles.pushOnComment) {
-        const next = { pushOnAssigned: true, pushOnComment: true };
+      if (!Object.values(toggles).some(Boolean)) {
+        const next = {
+          pushOnAssigned: true,
+          pushOnComment: true,
+          pushOnMention: true,
+        };
         await savePreferences(next);
         setToggles(next);
       }
@@ -240,6 +248,12 @@ export function PushNotificationsSetting({
         checked={toggles.pushOnComment}
         onChange={() => toggle("pushOnComment")}
       />
+      <SwitchRow
+        label="Someone mentions me"
+        description="When someone @mentions you in a comment, on any task."
+        checked={toggles.pushOnMention}
+        onChange={() => toggle("pushOnMention")}
+      />
     </div>
   );
 }
@@ -285,7 +299,11 @@ function SwitchRow({
   );
 }
 
-type EmailToggles = { emailOnAssigned: boolean; emailOnComment: boolean };
+type EmailToggles = {
+  emailOnAssigned: boolean;
+  emailOnComment: boolean;
+  emailOnMention: boolean;
+};
 
 export function EmailNotificationsSetting({
   emailConfigured,
@@ -330,6 +348,12 @@ export function EmailNotificationsSetting({
         description="New comments on tasks you're assigned to, except your own."
         checked={toggles.emailOnComment}
         onChange={() => toggle("emailOnComment")}
+      />
+      <SwitchRow
+        label="Someone mentions me"
+        description="When someone @mentions you in a comment, on any task."
+        checked={toggles.emailOnMention}
+        onChange={() => toggle("emailOnMention")}
       />
     </div>
   );

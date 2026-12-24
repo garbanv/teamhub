@@ -10,6 +10,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { findMentionedUserIds } from "@/lib/mentions";
 import type {
   SessionUser,
   TaskActivityEntry,
@@ -135,9 +136,7 @@ export function TaskConversation({
     const body = text.trim();
     if (!body || posting) return;
 
-    const mentionIds = members
-      .filter((member) => body.includes(`@${member.name}`))
-      .map((member) => member.userId);
+    const mentionIds = findMentionedUserIds(body, members);
 
     setPosting(true);
     try {

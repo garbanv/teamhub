@@ -3,12 +3,18 @@ import type { PoolClient } from "pg";
 import { buildNotificationEmail } from "./email-templates";
 import { isEmailConfigured } from "./email";
 
-export type EmailEvent = "assigned" | "comment";
+export type EmailEvent = "assigned" | "comment" | "mention";
+
+const preferenceColumns: Record<EmailEvent, string> = {
+  assigned: "email_on_assigned",
+  comment: "email_on_comment",
+  mention: "email_on_mention",
+};
 
 /**
  * Queue notification emails for the people who switched this event on in
  * My preferences. Runs inside the caller's transaction, so the email is sent
- * only if the task or comment is saved.
+ * only if the task or comment is saved. Returns the user IDs that were queued.
  */
 export async function enqueuePreferenceEmails(
   client: PoolClient,
@@ -20,11 +26,10 @@ export async function enqueuePreferenceEmails(
     body?: string | null;
     taskId: string;
   },
-) {
-  if (!isEmailConfigured() || input.userIds.length === 0) return;
+): Promise<string[]> {
+  if (!isEmailConfigured() || input.userIds.length === 0) return [];
 
-  const column =
-    input.event === "assigned" ? "email_on_assigned" : "email_on_comment";
+  const column = preferenceColumns[input.event];
 
   // A savepoint keeps a failed email lookup from aborting the transaction:
   // email must never make the underlying task/comment change fail.
@@ -80,11 +85,13 @@ export async function enqueuePreferenceEmails(
       );
     }
     await client.query("release savepoint enqueue_email");
+    return rows.map((row) => row.userId);
   } catch (error) {
     await client.query("rollback to savepoint enqueue_email");
     console.error(
       "[email] could not queue notification email:",
       error instanceof Error ? error.message : error,
     );
+    return [];
   }
 }

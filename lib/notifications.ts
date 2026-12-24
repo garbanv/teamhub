@@ -120,9 +120,10 @@ export async function createNotification(
 ) {
   if (input.userId === input.actorId) return null;
 
-  // The in-app bell is intentionally limited to urgent work. Email and push
-  // are opt-in per person and sent separately (see email-outbox and push).
-  if (input.taskId) {
+  // The in-app bell is intentionally limited to urgent work, except mentions,
+  // which are addressed to one person. Email and push are opt-in per person
+  // and sent separately (see email-outbox and push).
+  if (input.taskId && input.type !== "mentioned") {
     const priority = await client.query<{ priority: string }>(
       "select priority from tasks where id = $1 limit 1",
       [input.taskId],

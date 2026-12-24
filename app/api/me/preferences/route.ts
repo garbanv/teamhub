@@ -12,8 +12,10 @@ const updatePreferencesSchema = z
     defaultProjectView: z.enum(projectTaskViews).optional(),
     pushOnAssigned: z.boolean().optional(),
     pushOnComment: z.boolean().optional(),
+    pushOnMention: z.boolean().optional(),
     emailOnAssigned: z.boolean().optional(),
     emailOnComment: z.boolean().optional(),
+    emailOnMention: z.boolean().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: "Nothing to update.",
