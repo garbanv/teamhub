@@ -160,3 +160,109 @@ export function projectViewHref(
   const query = buildProjectViewQuery(input);
   return query ? `${basePath}?${query}` : basePath;
 }
+
+// My Tasks ------------------------------------------------------------------
+
+export const myTaskSortOptions = [
+  "due_asc",
+  "due_desc",
+  "priority",
+  "status",
+  "project",
+  "title_asc",
+  "title_desc",
+  "created_desc",
+  "created_asc",
+  "updated_desc",
+  "updated_asc",
+] as const;
+export type MyTaskSort = (typeof myTaskSortOptions)[number];
+export const defaultMyTaskSort: MyTaskSort = "due_asc";
+
+export const myTaskSortLabels: Record<MyTaskSort, string> = {
+  due_asc: "Due date · soonest",
+  due_desc: "Due date · latest",
+  priority: "Priority",
+  status: "Status",
+  project: "Project",
+  title_asc: "Title · A to Z",
+  title_desc: "Title · Z to A",
+  created_desc: "Created · newest",
+  created_asc: "Created · oldest",
+  updated_desc: "Updated · newest",
+  updated_asc: "Updated · oldest",
+};
+
+export const recentFilterOptions = ["today", "week", "month"] as const;
+export type TaskRecentFilter = (typeof recentFilterOptions)[number];
+
+export const recentFilterLabels: Record<TaskRecentFilter, string> = {
+  today: "Today",
+  week: "Last 7 days",
+  month: "Last 30 days",
+};
+
+export type MyTaskFilters = {
+  project?: string;
+  /** Status name: every project has its own statuses, so ids don't line up. */
+  status?: string;
+  priority?: TaskPriority;
+  due?: TaskDueFilter;
+  created?: TaskRecentFilter;
+  updated?: TaskRecentFilter;
+};
+
+const myTaskFilterKeys = [
+  "project",
+  "status",
+  "priority",
+  "due",
+  "created",
+  "updated",
+] as const satisfies ReadonlyArray<keyof MyTaskFilters>;
+
+function oneOf<T extends string>(
+  options: readonly T[],
+  value: string | undefined,
+): T | undefined {
+  return options.find((option) => option === value);
+}
+
+export function parseMyTasksParams(
+  searchParams: Record<string, string | string[] | undefined>,
+): { filters: MyTaskFilters; sort: MyTaskSort } {
+  const project = first(searchParams.project);
+  const status = first(searchParams.status)?.trim();
+  const filters: MyTaskFilters = {
+    project: isUuid(project) ? project : undefined,
+    status: status && status.length <= 40 ? status : undefined,
+    priority: oneOf<TaskPriority>(
+      ["none", "low", "medium", "high", "urgent"],
+      first(searchParams.priority),
+    ),
+    due: oneOf(dueFilterOptions, first(searchParams.due)),
+    created: oneOf(recentFilterOptions, first(searchParams.created)),
+    updated: oneOf(recentFilterOptions, first(searchParams.updated)),
+  };
+  return {
+    filters: Object.fromEntries(
+      Object.entries(filters).filter(([, value]) => value),
+    ) as MyTaskFilters,
+    sort:
+      oneOf(myTaskSortOptions, first(searchParams.sort)) ?? defaultMyTaskSort,
+  };
+}
+
+export function myTasksHref(
+  basePath: string,
+  { filters, sort }: { filters: MyTaskFilters; sort: MyTaskSort },
+) {
+  const params = new URLSearchParams();
+  for (const key of myTaskFilterKeys) {
+    const value = filters[key];
+    if (value) params.set(key, value);
+  }
+  if (sort !== defaultMyTaskSort) params.set("sort", sort);
+  const query = params.toString();
+  return query ? `${basePath}?${query}` : basePath;
+}

@@ -217,11 +217,13 @@ export function PersonalTaskList({
   workspaceSlug,
   emptyTitle,
   emptyDescription,
+  showCreate = true,
 }: {
   tasks: TaskListItem[];
   workspaceSlug: string;
   emptyTitle: string;
   emptyDescription: string;
+  showCreate?: boolean;
 }) {
   if (tasks.length === 0) {
     return (
@@ -230,7 +232,7 @@ export function PersonalTaskList({
           icon={CircleCheck}
           title={emptyTitle}
           description={emptyDescription}
-          action={<NewTaskButton />}
+          action={showCreate ? <NewTaskButton /> : undefined}
         />
       </Card>
     );

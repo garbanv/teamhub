@@ -6,6 +6,8 @@ import {
   countTaskFilters,
   hasTaskFilters,
   isUuid,
+  myTasksHref,
+  parseMyTasksParams,
   parseProjectTaskViewParams,
   projectViewHref,
 } from "@/lib/task-view";
@@ -129,5 +131,48 @@ describe("buildProjectViewQuery / projectViewHref", () => {
         filters: {},
       }),
     ).toBe("/w/acme/projects/WEB?view=board");
+  });
+});
+
+describe("parseMyTasksParams / myTasksHref", () => {
+  it("defaults to soonest due date with no filters", () => {
+    expect(parseMyTasksParams({})).toEqual({ filters: {}, sort: "due_asc" });
+    expect(myTasksHref("/my-tasks", { filters: {}, sort: "due_asc" })).toBe(
+      "/my-tasks",
+    );
+  });
+
+  it("drops unknown values", () => {
+    expect(
+      parseMyTasksParams({
+        project: "nope",
+        status: "x".repeat(41),
+        priority: "critical",
+        due: "yesterday",
+        created: "year",
+        updated: "constructor",
+        sort: "random",
+      }),
+    ).toEqual({ filters: {}, sort: "due_asc" });
+  });
+
+  it("round-trips every filter and the sort", () => {
+    const input = {
+      filters: {
+        project: STATUS,
+        status: "In review & QA",
+        priority: "high" as const,
+        due: "week" as const,
+        created: "month" as const,
+        updated: "today" as const,
+      },
+      sort: "title_asc" as const,
+    };
+    const href = myTasksHref("/my-tasks", input);
+    expect(
+      parseMyTasksParams(
+        Object.fromEntries(new URLSearchParams(href.split("?")[1])),
+      ),
+    ).toEqual(input);
   });
 });

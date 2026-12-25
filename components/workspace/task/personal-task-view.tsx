@@ -51,10 +51,14 @@ export function PersonalTaskView({
   view,
   tasks,
   workspaceSlug,
+  controls,
+  isFiltered = false,
 }: {
   view: PersonalTaskViewName;
   tasks: TaskListItem[];
   workspaceSlug: string;
+  controls?: React.ReactNode;
+  isFiltered?: boolean;
 }) {
   const meta = viewMeta[view];
   const Icon = meta.icon;
@@ -73,19 +77,26 @@ export function PersonalTaskView({
         actions={
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="h-6">
-              {tasks.length} open
+              {tasks.length} {isFiltered ? "matching" : "open"}
             </Badge>
             <NewTaskButton />
           </div>
         }
       />
 
-      <div className="mt-6">
+      {controls}
+
+      <div className={controls ? "mt-3" : "mt-6"}>
         <PersonalTaskList
           tasks={tasks}
           workspaceSlug={workspaceSlug}
-          emptyTitle={meta.emptyTitle}
-          emptyDescription={meta.emptyDescription}
+          emptyTitle={isFiltered ? "No tasks match" : meta.emptyTitle}
+          emptyDescription={
+            isFiltered
+              ? "Try removing a filter or clearing all filters to see more tasks."
+              : meta.emptyDescription
+          }
+          showCreate={!isFiltered}
         />
       </div>
     </PageShell>
