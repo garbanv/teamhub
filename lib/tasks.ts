@@ -5,7 +5,14 @@ import { query, withTransaction } from "./db";
 import { enqueuePreferenceEmails } from "./email-outbox";
 import { getTaskPushContext, queuePush } from "./push";
 import { emptyRichText, richTextToPlainText } from "./rich-text";
-import type { TaskFilterState, TaskSortOption } from "./task-view";
+import type {
+  MyTaskFilters,
+  MyTaskSort,
+  TaskDueFilter,
+  TaskFilterState,
+  TaskRecentFilter,
+  TaskSortOption,
+} from "./task-view";
 import { AppError } from "./errors";
 import {
   addTaskFollower,
@@ -124,6 +131,31 @@ export async function getWorkspaceLabels(workspaceId: string) {
   return rows;
 }
 
+const priorityOrder = `case t.priority
+    when 'urgent' then 0
+    when 'high' then 1
+    when 'medium' then 2
+    when 'low' then 3
+    else 4
+  end`;
+
+const statusCategoryOrder = `case s.category
+    when 'backlog' then 0
+    when 'todo' then 1
+    when 'in_progress' then 2
+    when 'done' then 3
+    when 'canceled' then 4
+    else 5
+  end`;
+
+const dueConditions: Record<TaskDueFilter, string> = {
+  overdue:
+    "t.due_date < current_date and s.category not in ('done', 'canceled')",
+  today: "t.due_date = current_date",
+  week: "t.due_date >= current_date and t.due_date <= current_date + 7",
+  no_date: "t.due_date is null",
+};
+
 export async function getTasksForProject(
   projectId: string,
   filters: TaskFilterState = {},
@@ -162,37 +194,10 @@ export async function getTasksForProject(
       )`,
     );
   }
-  if (filters.due === "overdue") {
-    conditions.push(
-      "t.due_date < current_date and s.category not in ('done', 'canceled')",
-    );
-  } else if (filters.due === "today") {
-    conditions.push("t.due_date = current_date");
-  } else if (filters.due === "week") {
-    conditions.push(
-      "t.due_date >= current_date and t.due_date <= current_date + 7",
-    );
-  } else if (filters.due === "no_date") {
-    conditions.push("t.due_date is null");
-  }
-
-  const priorityOrder = `case t.priority
-    when 'urgent' then 0
-    when 'high' then 1
-    when 'medium' then 2
-    when 'low' then 3
-    else 4
-  end`;
+  if (filters.due) conditions.push(dueConditions[filters.due]);
 
   const orderBy = {
-    manual: `case s.category
-        when 'backlog' then 0
-        when 'todo' then 1
-        when 'in_progress' then 2
-        when 'done' then 3
-        when 'canceled' then 4
-        else 5
-      end, s.position asc, t.sort_order asc, t.created_at asc`,
+    manual: `${statusCategoryOrder}, s.position asc, t.sort_order asc, t.created_at asc`,
     due_asc: `t.due_date asc nulls last, ${priorityOrder}, t.created_at asc`,
     due_desc: `t.due_date desc nulls last, ${priorityOrder}, t.created_at asc`,
     priority: `${priorityOrder}, t.due_date asc nulls last, t.created_at asc`,
@@ -219,12 +224,119 @@ export type PersonalTaskView =
   | "overdue"
   | "due-soon";
 
+const recentDays: Record<TaskRecentFilter, number> = {
+  today: 0,
+  week: 7,
+  month: 30,
+};
+
+const personalDefaultOrder = `t.due_date asc nulls last, ${priorityOrder}, t.updated_at desc`;
+
+const myTaskOrder: Record<MyTaskSort, string> = {
+  due_asc: personalDefaultOrder,
+  due_desc: `t.due_date desc nulls last, ${priorityOrder}, t.updated_at desc`,
+  priority: `${priorityOrder}, t.due_date asc nulls last, t.updated_at desc`,
+  status: `${statusCategoryOrder}, lower(s.name), ${personalDefaultOrder}`,
+  project: `lower(p.name), p.id, ${personalDefaultOrder}`,
+  title_asc: "lower(t.title) asc, t.created_at desc",
+  title_desc: "lower(t.title) desc, t.created_at desc",
+  created_desc: "t.created_at desc",
+  created_asc: "t.created_at asc",
+  updated_desc: "t.updated_at desc",
+  updated_asc: "t.updated_at asc",
+};
+
+/** Projects and status names that appear on the user's open tasks. */
+export async function getMyTaskFilterOptions(
+  workspaceId: string,
+  userId: string,
+) {
+  const { rows } = await query<{
+    projectId: string;
+    projectName: string;
+    projectColor: string;
+    statusName: string;
+    statusColor: string;
+  }>(
+    `
+      select
+        p.id as "projectId",
+        p.name as "projectName",
+        p.color as "projectColor",
+        s.name as "statusName",
+        s.color as "statusColor"
+      from tasks t
+      ${taskJoins}
+      where p.workspace_id = $1
+        and exists (
+          select 1 from task_assignees ta
+          where ta.task_id = t.id and ta.user_id = $2
+        )
+        and p.archived_at is null
+        and s.category not in ('done', 'canceled')
+      group by p.id, s.id
+      order by ${statusCategoryOrder}, s.position, lower(s.name)
+    `,
+    [workspaceId, userId],
+  );
+
+  const projects = new Map<
+    string,
+    { id: string; name: string; color: string }
+  >();
+  // Statuses belong to a project, so the same name can exist in several.
+  const statuses = new Map<string, { name: string; color: string }>();
+  for (const row of rows) {
+    projects.set(row.projectId, {
+      id: row.projectId,
+      name: row.projectName,
+      color: row.projectColor,
+    });
+    const key = row.statusName.toLowerCase();
+    if (!statuses.has(key)) {
+      statuses.set(key, { name: row.statusName, color: row.statusColor });
+    }
+  }
+  return {
+    projects: [...projects.values()].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    ),
+    statuses: [...statuses.values()],
+  };
+}
+
 export async function getTasksForUser(
   workspaceId: string,
   userId: string,
   view: PersonalTaskView,
   limit = 100,
+  filters: MyTaskFilters = {},
+  sort: MyTaskSort = "due_asc",
 ): Promise<TaskListItem[]> {
+  const values: unknown[] = [workspaceId, userId, limit];
+  const conditions: string[] = [];
+  if (filters.project) {
+    values.push(filters.project);
+    conditions.push(`p.id = $${values.length}::uuid`);
+  }
+  if (filters.status) {
+    values.push(filters.status);
+    conditions.push(`lower(s.name) = lower($${values.length})`);
+  }
+  if (filters.priority) {
+    values.push(filters.priority);
+    conditions.push(`t.priority = $${values.length}`);
+  }
+  if (filters.due) conditions.push(dueConditions[filters.due]);
+  if (filters.created) {
+    values.push(recentDays[filters.created]);
+    conditions.push(`t.created_at >= current_date - $${values.length}::int`);
+  }
+  if (filters.updated) {
+    values.push(recentDays[filters.updated]);
+    conditions.push(`t.updated_at >= current_date - $${values.length}::int`);
+  }
+
   const viewFilter = {
     "my-tasks": "",
     "this-week":
@@ -247,19 +359,11 @@ export async function getTasksForUser(
         and p.archived_at is null
         and s.category not in ('done', 'canceled')
         ${viewFilter}
-      order by
-        t.due_date asc nulls last,
-        case t.priority
-          when 'urgent' then 0
-          when 'high' then 1
-          when 'medium' then 2
-          when 'low' then 3
-          else 4
-        end,
-        t.updated_at desc
+        ${conditions.map((condition) => `and (${condition})`).join("\n        ")}
+      order by ${myTaskOrder[sort]}, t.id
       limit $3
     `,
-    [workspaceId, userId, limit],
+    values,
   );
   return rows.map(mapTask);
 }
